@@ -7,6 +7,7 @@ Este repo contiene el **núcleo reusable** del motor AI-DLC. No pertenece a un d
 - No arrastres contexto de proyectos anteriores (nombres, rutas, datos, reglas de negocio).
 - Separa siempre: **confirmado por usuario / observado / pendiente**.
 - No inventes requisitos, eventos ni métricas.
+- **Evidencia gráfica y de vídeo es obligatoria antes de pasar de fase** (registrada en `visual-evidence.json`).
 
 ## Estructura
 

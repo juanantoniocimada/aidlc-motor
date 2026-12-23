@@ -53,6 +53,9 @@ este documento.
   resultado.
 - Distingue `PENDIENTE`/`NO_DISPONIBLE` de `KO`: ausencia de análisis o evidencia
   no demuestra un fallo.
+- La evidencia gráfica y de vídeo es **obligatoria antes de pasar de fase**: cada
+  fase debe registrar evidencia visual/vídeo verificable (`visual-evidence.json` y
+  archivos asociados) antes de aprobar su transición.
 - Agrupa riesgos por causa o tema, no por cada registro afectado. Distingue
   observación, consecuencia posible, evidencia, mitigación y estado. Usa
   `NO_EVALUADO` si no hay base para probabilidad o impacto. Aceptar un riesgo

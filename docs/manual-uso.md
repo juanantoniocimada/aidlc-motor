@@ -110,6 +110,7 @@ npm --prefix aidlc/dashboard run mapa
 - No inventar requisitos, eventos ni métricas.
 - Separar: **confirmado por usuario / observado en código / pendiente**.
 - No saltar fases ni marcar gates sin evidencia.
+- **Evidencia gráfica y de vídeo obligatoria antes de pasar de fase**: cada fase debe dejar evidencia visual/vídeo registrada (`visual-evidence.json`) antes de su transición.
 - No aprobar en nombre del usuario.
 - Documentar acuerdos y avances en `audit.md`.
 - Tras cambiar el motor: `validate` y `node --test aidlc/engine/engine.test.mjs`.
