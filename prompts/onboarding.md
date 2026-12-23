@@ -2,7 +2,7 @@
 
 ## Propósito
 
-Preparar un proyecto nuevo (o existente) para usar el motor AI-DLC de forma agnóstica, analizando el workspace real y generando la base mínima sin inventar negocio.
+Preparar el proyecto/workspace donde está instalado el motor AI-DLC para usarlo de forma agnóstica, analizando ese workspace real y generando la base mínima sin inventar negocio.
 
 ## Cuándo usarlo
 
@@ -21,15 +21,15 @@ Preparar un proyecto nuevo (o existente) para usar el motor AI-DLC de forma agn�
 
 ### 1) Inspección del workspace (observado)
 
-Recopilar evidencia (rutas reales):
+Inspeccionar el **workspace actual donde se ejecuta/instala el motor** (no otro proyecto). Recopilar evidencia (rutas reales):
 
-- Raíz del repo, si es git, estructura de carpetas.
+- Raíz del repo/workspace, si es git, estructura de carpetas.
 - Archivos de contexto: `README*`, `AGENTS*`, `CONTRIBUTING*`, docs, ADRs.
 - Stack y manifiestos: `package.json`, `pnpm-workspace`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `pom.xml`, `build.gradle`, `composer.json`, etc.
 - Componentes/servicios: apps, APIs, DB, infra, scripts.
 - Comandos reales: test/build/lint/dev (solo los observados en manifests/scripts/Makefile/CI).
 - CI/CD: `.github/workflows`, pipelines, docker/compose.
-- AI-DLC existente: `architecture-inception/aidlc/`, intents previos.
+- AI-DLC existente: buscar `**/aidlc/spaces/*/memory/phases/intent-lifecycle.json`, `intents/`, `engine/`, `dashboard/` (detectar espacio/ruta real; no asumir `default`).
 
 Salida de esta fase: mapa observado (breve, con rutas).
 
@@ -45,12 +45,12 @@ No inferir dominio de negocio más allá de lo observable. No asignar nombres fu
 
 ### 3) Artefactos a generar (mínimo)
 
-Crear solo lo que falta:
+Crear solo lo que falta, **en la ruta AI-DLC detectada**. Si no existe ninguna, usar la ruta por defecto del proyecto (`architecture-inception/aidlc/` o la acordada) y el espacio `default`:
 
 ```text
 AGENTS.md (o propuesta de sección si ya existe)
-architecture-inception/aidlc/
-  spaces/default/
+<aidlc-root>/
+  spaces/<space>/              # espacio detectado; si no hay, "default"
     memory/
       README.md
       project-profile.md
@@ -62,7 +62,7 @@ architecture-inception/aidlc/
       .gitkeep
 ```
 
-Si el proyecto ya tiene motor/dashboard en otra ruta, respetar la ruta existente y registrar la decisión.
+Si el proyecto ya tiene motor/dashboard/espacio en otra ruta o con otro nombre, respetarlo y registrarlo en `project-profile.md` (no crear uno paralelo).
 
 ### 4) `project-profile.md` (plantilla de salida)
 
