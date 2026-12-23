@@ -12,11 +12,13 @@
   - `<ruta>` — tipo — test: `` build: `` run: ``
 - Comandos de validación observados:
 - CI/CD observado:
+- Infra/despliegue observado (Docker/compose/IaC/plataforma/entornos/puertos):
 - Estructura AI-DLC existente:
 
 ## Pendiente
 - Objetivo de negocio / contexto:
 - Restricciones:
+- Despliegue/entornos (dónde corre, cómo se despliega, dev/stage/prod):
 - Fuentes de datos / integraciones:
 - Criterios de validación preferidos:
 

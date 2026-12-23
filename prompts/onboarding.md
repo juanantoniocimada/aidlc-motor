@@ -29,6 +29,7 @@ Inspeccionar el **workspace actual donde se ejecuta/instala el motor** (no otro 
 - Componentes/servicios: apps, APIs, DB, infra, scripts.
 - Comandos reales: test/build/lint/dev (solo los observados en manifests/scripts/Makefile/CI).
 - CI/CD: `.github/workflows`, pipelines, docker/compose.
+- Infra/despliegue: Dockerfiles, compose, IaC (Terraform/K8s/etc.), plataforma de despliegue, entornos, dominios, puertos/servicios (solo lo observado; no asumir proveedor).
 - AI-DLC existente: buscar `**/aidlc/spaces/*/memory/phases/intent-lifecycle.json`, `intents/`, `engine/`, `dashboard/` (detectar espacio/ruta real; no asumir `default`).
 
 Salida de esta fase: mapa observado (breve, con rutas).
@@ -84,6 +85,7 @@ Si el proyecto ya tiene motor/dashboard/espacio en otra ruta o con otro nombre, 
 ## Pendiente / preguntas mínimas
 - ¿Cuál es el objetivo de negocio de este proyecto? (si no está en README)
 - ¿Qué componente es crítico?
+- ¿Cómo se despliega / dónde corre (local, VPS, cloud, PaaS, on-prem)? ¿hay entornos (dev/stage/prod)?
 - ¿Hay restricciones de seguridad/datos/despliegue?
 
 ## Reglas locales para el motor
