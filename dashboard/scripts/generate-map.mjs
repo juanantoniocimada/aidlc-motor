@@ -99,23 +99,26 @@ const lifecycle = await readJson(path.join(phasesDir, 'intent-lifecycle.json'), 
 const policy = await readJson(path.join(phasesDir, 'phase-gate-policy.json'), { phases: [] });
 const policyByPhase = new Map((policy.phases ?? []).map((p) => [p.phase, p]));
 
+const relPathOf = (p) => path.relative(rootDir, p).split(path.sep).join('/');
+
 // --- Capa base: configuración del motor ---
 addNode('motor:engine', {
-  label: 'intent-engine.mjs', type: 'motor', layer: 'config', path: 'aidlc/engine/intent-engine.mjs',
+  label: 'intent-engine.mjs', type: 'motor', layer: 'config', path: relPathOf(path.join(engineDir, 'intent-engine.mjs')),
   desc: 'El programa del motor. 16 comandos: crea/adopta intents, registra eventos firmados, aplica gates, gestiona aprobaciones y reconstrucciones (sync). Lee la configuración y los moldes de abajo.',
 });
 const configFiles = [
-  ['intent-lifecycle.json', path.join(phasesDir, 'intent-lifecycle.json'), 'aidlc/spaces/default/memory/phases/intent-lifecycle.json', 'Configura el ciclo de vida: las 8 fases, su orden, nombres y colores.'],
-  ['phase-gate-policy.json', path.join(phasesDir, 'phase-gate-policy.json'), 'aidlc/spaces/default/memory/phases/phase-gate-policy.json', 'Configura las reglas de salida de cada fase: comprobaciones (checks) y artefactos requeridos.'],
-  ['intent-motor-prompt.md', path.join(memoryDir, 'intent-motor-prompt.md'), 'aidlc/spaces/default/memory/intent-motor-prompt.md', 'El prompt canónico que enseña a la IA a trabajar: aprender el proyecto, redactar el intent y pedir decisiones.'],
-  ['construction.md', path.join(phasesDir, 'construction.md'), 'aidlc/spaces/default/memory/phases/construction.md', 'Instrucciones de la fase CONSTRUCTION.'],
-  ['package.json (motor)', path.join(engineDir, 'package.json'), 'aidlc/engine/package.json', 'Dependencias propias del motor (ajv, ajv-formats, typescript) y scripts test/typecheck.'],
-  ['jsconfig.json', path.join(engineDir, 'jsconfig.json'), 'aidlc/engine/jsconfig.json', 'Tipado JSDoc con checkJs del motor, sin compilar a TypeScript.'],
-  ['generate-intents.mjs', path.join(dashboardDir, 'scripts/generate-intents.mjs'), 'aidlc/dashboard/scripts/generate-intents.mjs', 'Genera public/intents.json (los datos del dashboard) leyendo intents, eventos y evidencias.'],
-  ['watch-intents.mjs', path.join(dashboardDir, 'scripts/watch-intents.mjs'), 'aidlc/dashboard/scripts/watch-intents.mjs', 'Vigila los intents y regenera el dashboard cuando cambian.'],
-  ['generate-map.mjs', path.join(dashboardDir, 'scripts/generate-map.mjs'), 'aidlc/dashboard/scripts/generate-map.mjs', 'Este mismo generador: produce mapa-interactivo.html desde los datos reales.'],
+  ['intent-lifecycle.json', path.join(phasesDir, 'intent-lifecycle.json'), 'Configura el ciclo de vida: las 8 fases, su orden, nombres y colores.'],
+  ['phase-gate-policy.json', path.join(phasesDir, 'phase-gate-policy.json'), 'Configura las reglas de salida de cada fase: comprobaciones (checks) y artefactos requeridos.'],
+  ['intent-motor-prompt.md', path.join(memoryDir, 'intent-motor-prompt.md'), 'El prompt canónico que enseña a la IA a trabajar: aprender el proyecto, redactar el intent y pedir decisiones.'],
+  ['construction.md', path.join(phasesDir, 'construction.md'), 'Instrucciones de la fase CONSTRUCTION.'],
+  ['package.json (motor)', path.join(engineDir, 'package.json'), 'Dependencias propias del motor (ajv, ajv-formats, typescript) y scripts test/typecheck.'],
+  ['jsconfig.json', path.join(engineDir, 'jsconfig.json'), 'Tipado JSDoc con checkJs del motor, sin compilar a TypeScript.'],
+  ['generate-intents.mjs', path.join(dashboardDir, 'scripts/generate-intents.mjs'), 'Genera public/intents.json (los datos del dashboard) leyendo intents, eventos y evidencias.'],
+  ['watch-intents.mjs', path.join(dashboardDir, 'scripts/watch-intents.mjs'), 'Vigila los intents y regenera el dashboard cuando cambian.'],
+  ['generate-map.mjs', path.join(dashboardDir, 'scripts/generate-map.mjs'), 'Este mismo generador: produce mapa-interactivo.html desde los datos reales.'],
 ];
-for (const [name, absPath, relPath, desc] of configFiles) {
+for (const [name, absPath, desc] of configFiles) {
+  const relPath = relPathOf(absPath);
   if (await exists(absPath)) addNode('config:' + name, { label: name, type: 'config', layer: 'config', path: relPath, desc });
 }
 for (const extra of ['quality-review.json', 'risk-register.json', 'visual-evidence.json', 'technical-design.md', 'outcome-review.md', 'construccion-evidencia.md', 'revision-tecnica-evidencia.md', 'validacion-negocio-evidencia.md']) {
@@ -309,7 +312,7 @@ for (const folder of intentFolders) {
   const title = intentText.match(/^#\s+(?:Intent\s+\d+\s+[—-]\s+)?(.+)$/m)?.[1]?.trim() ?? folder;
   const intentNodeId = 'intent:' + intentId;
   addNode(intentNodeId, {
-    label: intentId + ' · ' + title, type: 'intent', layer: 'intent', path: 'aidlc/spaces/default/intents/' + folder,
+    label: intentId + ' · ' + title, type: 'intent', layer: 'intent', path: relPathOf(folderPath),
     desc: 'Intent ' + intentId + '. Haz clic para ver todos sus ficheros y vínculos.',
   });
   if (intentText) nodes.get(intentNodeId).md = intentText;
@@ -325,7 +328,7 @@ for (const folder of intentFolders) {
     const isMedia = MEDIA_EXT.has(path.extname(rel).toLowerCase());
     addNode(id, {
       label: base, type: isMedia ? 'media' : 'file', layer: 'detail',
-      path: 'aidlc/spaces/default/intents/' + folder + '/' + rel, intent: intentId,
+      path: relPathOf(path.join(folderPath, rel)), intent: intentId,
       desc: FILE_TYPE_DESC[base] ?? (isMedia ? 'Pieza de evidencia visual (captura o vídeo) guardada en visual-evidence/ dentro del intent.' : 'Fichero del intent ' + intentId + ' (' + rel + ').'),
     });
     byRel.set(rel, id);
