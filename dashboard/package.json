@@ -1,10 +1,9 @@
 {
-  "name": "aidlc-intents",
+  "name": "aidlc-dashboard",
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
     "intents": "node scripts/generate-intents.mjs",
-    "analyze:backend-intent-002": "node scripts/analyze-backend-intent.mjs",
     "intent-engine": "node ../engine/intent-engine.mjs",
     "intent-engine:evaluate": "node --test ../engine/engine.test.mjs",
     "prestart": "npm run intents",
