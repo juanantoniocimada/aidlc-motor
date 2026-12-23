@@ -11,7 +11,8 @@ const dashboardDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const aidlcDir = path.resolve(dashboardDir, '..');
 const rootDir = path.resolve(aidlcDir, '..');
 const engineDir = path.join(aidlcDir, 'engine');
-const embeddedSpace = path.join(aidlcDir, 'spaces/default');
+const spaceName = process.env.AIDLC_SPACE ?? 'default';
+const embeddedSpace = path.join(aidlcDir, 'spaces', spaceName);
 const standaloneSpace = path.join(aidlcDir, 'templates/space');
 const spaceDirectory = existsSync(path.join(embeddedSpace, 'memory/phases/intent-lifecycle.json')) ? embeddedSpace
   : existsSync(path.join(standaloneSpace, 'memory/phases/intent-lifecycle.json')) ? standaloneSpace

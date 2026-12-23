@@ -35,23 +35,6 @@
       <span class="live-dot" aria-hidden="true"></span>
       Datos generados desde intents y memoria
     </div>
-
-    <div class="sidebar-users">
-      <p>Usuarios</p>
-      @if (usersError()) {
-        <small class="users-error">{{ usersError() }}</small>
-      } @else {
-        @for (u of users(); track u.id) {
-          <div class="user-row">
-            <span class="user-name">{{ u.username }}</span>
-            <small class="user-role">{{ u.role }}</small>
-          </div>
-        }
-        @if (users().length === 0) {
-          <small class="users-empty">Sin usuarios</small>
-        }
-      }
-    </div>
   </aside>
 
   <main>
@@ -62,21 +45,7 @@
         <strong>default</strong>
       </div>
       <div class="topbar-actions">
-        <nav class="service-links" aria-label="Servicios Carmelita">
-          <a class="service-link" href="http://localhost:4300" title="http://localhost:4300" target="_blank" rel="noopener noreferrer">
-            <span>Front</span><code>4300</code>
-          </a>
-          <a class="service-link" href="http://localhost:3000" title="http://localhost:3000" target="_blank" rel="noopener noreferrer">
-            <span>Back</span><code>3000</code>
-          </a>
-          <a class="service-link" href="http://127.0.0.1:8001" title="http://127.0.0.1:8001" target="_blank" rel="noopener noreferrer">
-            <span>BD</span><code>8001</code>
-          </a>
-          <a class="service-link" href="http://localhost:4301" title="http://localhost:4301" target="_blank" rel="noopener noreferrer">
-            <span>Dashboard</span><code>4301</code>
-          </a>
-        </nav>
-        <span class="workspace-badge">Architecture Inception</span>
+        <span class="workspace-badge">AIDLC Motor</span>
       </div>
     </header>
 

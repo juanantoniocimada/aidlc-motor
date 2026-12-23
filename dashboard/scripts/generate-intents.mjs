@@ -6,7 +6,8 @@ import { existsSync } from 'node:fs';
 
 
 const projectDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const embeddedSpace = path.resolve(projectDirectory, '../spaces/default');
+const spaceName = process.env.AIDLC_SPACE ?? 'default';
+const embeddedSpace = path.resolve(projectDirectory, `../spaces/${spaceName}`);
 const standaloneSpace = path.resolve(projectDirectory, '../templates/space');
 const spaceDirectory = existsSync(path.join(embeddedSpace, 'memory/phases/intent-lifecycle.json')) ? embeddedSpace
   : existsSync(path.join(standaloneSpace, 'memory/phases/intent-lifecycle.json')) ? standaloneSpace

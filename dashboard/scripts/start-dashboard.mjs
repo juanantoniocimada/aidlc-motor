@@ -8,20 +8,25 @@ import { existsSync } from 'node:fs';
 
 
 const dashboardDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const embeddedSpace = path.resolve(dashboardDirectory, '../spaces/default');
+const spaceName = process.env.AIDLC_SPACE ?? 'default';
+const embeddedSpace = path.resolve(dashboardDirectory, `../spaces/${spaceName}`);
 const standaloneSpace = path.resolve(dashboardDirectory, '../templates/space');
 const spaceDirectory = existsSync(path.join(embeddedSpace, 'memory/phases/intent-lifecycle.json')) ? embeddedSpace
   : existsSync(path.join(standaloneSpace, 'memory/phases/intent-lifecycle.json')) ? standaloneSpace
   : (process.env.AIDLC_SPACE_ROOT ? path.resolve(process.env.AIDLC_SPACE_ROOT) : embeddedSpace);
 const observationServer = await startExecutionServer(path.resolve(spaceDirectory, 'telemetry'));
-const inceptionBackend = process.env.INCEPTION_BACKEND_URL ?? 'http://127.0.0.1:3015';
 const proxyDirectory = await mkdtemp(path.join(os.tmpdir(), 'aidlc-proxy-'));
 const proxyFile = path.join(proxyDirectory, 'proxy.json');
-await writeFile(proxyFile, JSON.stringify({
+const proxyConfig = {
   '/api/engine-execution': { target: 'http://127.0.0.1:' + observationServer.port, secure: false, timeout: 0 },
-  '/api/users': { target: inceptionBackend, secure: false, pathRewrite: { '^/api': '' } },
-  '/api/intents': { target: inceptionBackend, secure: false, pathRewrite: { '^/api': '' } },
-}));
+};
+// Integración externa opcional (desactivada por defecto; no asume backend de proyecto).
+if (process.env.AIDLC_EXTERNAL_API_URL) {
+  const target = process.env.AIDLC_EXTERNAL_API_URL;
+  proxyConfig['/api/users'] = { target, secure: false, pathRewrite: { '^/api': '' } };
+  proxyConfig['/api/intents'] = { target, secure: false, pathRewrite: { '^/api': '' } };
+}
+await writeFile(proxyFile, JSON.stringify(proxyConfig, null, 2));
 const children = [
   spawn(process.execPath, ['scripts/watch-intents.mjs'], {
     cwd: dashboardDirectory,

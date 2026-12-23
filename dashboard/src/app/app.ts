@@ -271,8 +271,7 @@ export class App implements OnDestroy {
   private sourceGeneratedAt = '';
 
   protected readonly intents = signal<IntentTask[]>([]);
-  protected readonly users = signal<Array<{ id: string; username: string; password: string; role: string; createdAt: string }>>([]);
-  protected readonly usersError = signal<string | null>(null);
+  // Integración externa opcional (usuarios) desactivada en el núcleo agnóstico.
   protected readonly businessPrompt = signal('');
   protected readonly promptSaving = signal(false);
   protected readonly promptSaved = signal(false);
@@ -437,14 +436,6 @@ export class App implements OnDestroy {
   constructor() {
     this.refreshTimer = setInterval(() => this.refreshIntents(false), 5000);
     this.refreshIntents(true);
-    this.loadUsers();
-  }
-
-  private loadUsers(): void {
-    this.http.get<Array<{ id: string; username: string; password: string; role: string; createdAt: string }>>('/api/users').subscribe({
-      next: (users) => { this.users.set(users); this.usersError.set(null); },
-      error: () => { this.usersError.set('No se pudo cargar usuarios (¿backend inception en :3015?)'); },
-    });
   }
 
   ngOnDestroy(): void {
