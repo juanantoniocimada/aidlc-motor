@@ -176,7 +176,7 @@ Cuando el usuario escribe `/intent`, el motor debe:
 ### 1. Crear estructura de carpeta y archivos
 
 ```bash
-spaces/default/intents/<ID>-<slug>/
+spaces/<space>/intents/<ID>-<slug>/  (por defecto: default)
   ├── intent.md
   ├── audit.md
   ├── backlog.json (fase SPECIFICATION)

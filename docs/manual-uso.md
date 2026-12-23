@@ -43,7 +43,9 @@ AIDLC Motor es un marco de trabajo por **intents**: cada cambio relevante se ges
 
 ## 4) Comandos principales
 
-Ejecutar desde la raíz AI-DLC del proyecto (donde aplique):
+Ejecutar desde la raíz AI-DLC del proyecto (donde aplique).
+
+> Convención por defecto: espacio `default` (`spaces/default/...`). Si el proyecto usa otro espacio, sustituye `<space>`/la ruta por la detectada en onboarding.
 
 ```sh
 # Estado / validación
