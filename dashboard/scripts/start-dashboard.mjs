@@ -4,9 +4,16 @@ import { fileURLToPath } from 'node:url';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import { startExecutionServer } from './execution-server.mjs';
+import { existsSync } from 'node:fs';
+
 
 const dashboardDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const observationServer = await startExecutionServer(path.resolve(dashboardDirectory, '../spaces/default/telemetry'));
+const embeddedSpace = path.resolve(dashboardDirectory, '../spaces/default');
+const standaloneSpace = path.resolve(dashboardDirectory, '../templates/space');
+const spaceDirectory = existsSync(path.join(embeddedSpace, 'memory/phases/intent-lifecycle.json')) ? embeddedSpace
+  : existsSync(path.join(standaloneSpace, 'memory/phases/intent-lifecycle.json')) ? standaloneSpace
+  : (process.env.AIDLC_SPACE_ROOT ? path.resolve(process.env.AIDLC_SPACE_ROOT) : embeddedSpace);
+const observationServer = await startExecutionServer(path.resolve(spaceDirectory, 'telemetry'));
 const inceptionBackend = process.env.INCEPTION_BACKEND_URL ?? 'http://127.0.0.1:3015';
 const proxyDirectory = await mkdtemp(path.join(os.tmpdir(), 'aidlc-proxy-'));
 const proxyFile = path.join(proxyDirectory, 'proxy.json');

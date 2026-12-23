@@ -57,7 +57,7 @@ Siguiente paso
 - Evidencia: `AGENTS.md` / `docs/manual-uso.md`.
 
 ### Pregunta sobre un intent
-`/question ¿qué falta en 012-visor-fotos-inmuebles?`
+`/question ¿qué falta en <id-del-intent>?`
 - Ejecutar `status`/`validate`.
 - Listar gates pendientes/fallidos con evidencia faltante.
 - No marcar gates ni aprobar.

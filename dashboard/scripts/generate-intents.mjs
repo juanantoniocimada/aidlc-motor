@@ -2,14 +2,23 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readExecution, executionView } from './execution-view.mjs';
+import { existsSync } from 'node:fs';
+
 
 const projectDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const intentsDirectory = path.resolve(projectDirectory, '../spaces/default/intents');
-const lifecycleFile = path.resolve(projectDirectory, '../spaces/default/memory/phases/intent-lifecycle.json');
+const embeddedSpace = path.resolve(projectDirectory, '../spaces/default');
+const standaloneSpace = path.resolve(projectDirectory, '../templates/space');
+const spaceDirectory = existsSync(path.join(embeddedSpace, 'memory/phases/intent-lifecycle.json')) ? embeddedSpace
+  : existsSync(path.join(standaloneSpace, 'memory/phases/intent-lifecycle.json')) ? standaloneSpace
+  : (process.env.AIDLC_SPACE_ROOT ? path.resolve(process.env.AIDLC_SPACE_ROOT) : embeddedSpace);
+const intentsDirectory = process.env.AIDLC_INTENTS_DIR ? path.resolve(process.env.AIDLC_INTENTS_DIR) : path.resolve(spaceDirectory, 'intents');
+const lifecycleFile = path.resolve(spaceDirectory, 'memory/phases/intent-lifecycle.json');
 const outputFile = path.resolve(projectDirectory, 'public/intents.json');
 const publicIntentsDirectory = path.resolve(projectDirectory, 'public/intents');
 const publicEvidenceDirectory = path.resolve(projectDirectory, 'public/evidence');
-const repositoryDirectory = path.resolve(projectDirectory, '../..');
+const repositoryDirectory = existsSync(path.join(embeddedSpace, 'memory/phases/intent-lifecycle.json'))
+  ? path.resolve(projectDirectory, '../..')
+  : path.resolve(projectDirectory, '..');
 const configuredSqlScripts = process.env.AIDLC_SQL_SCRIPTS_DIR;
 const sqlScriptsDirectory = configuredSqlScripts ? path.resolve(configuredSqlScripts) : null;
 const imageExtensions = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif']);

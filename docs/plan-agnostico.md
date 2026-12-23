@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Que cualquier proyecto pueda usar el mismo motor sin arrastrar datos, rutas, vocabulario ni decisiones de otro proyecto (p. ej. Ideal Casa).
+Que cualquier proyecto pueda usar el mismo motor sin arrastrar datos, rutas, vocabulario ni decisiones de otro proyecto.
 
 ## Principio de separación
 
@@ -15,8 +15,8 @@ Que cualquier proyecto pueda usar el mismo motor sin arrastrar datos, rutas, voc
 
 ## Estado observado (base actual)
 
-- **Ya portable (base):** `intent-motor-prompt.md` incluye contrato portable/adaptable; `engine/` y esquemas son mayormente genéricos.
-- **Acoplado hoy (a extraer):** `AGENTS.md` de workspace concreto; memoria con archivos de dominio Ideal Casa (`vision-migracion`, `fuente-legacy-datos`, `entornos-locales`); intents existentes de dominio; datos generados del dashboard (`intents.json`/mapa) con contenido real.
+- **Ya portable (base):** `intent-motor-prompt.md` incluye contrato portable/adaptable; `engine/` y esquemas son genéricos.
+- **Riesgo típico de acoplamiento (a vigilar):** AGENTS de workspace concreto, memorias de dominio de un proyecto previo, intents de ejemplo reales, datos generados del dashboard (`intents.json`/mapa) y rutas hardcodeadas en scripts.
 
 ## Esquema de agnosticismo
 

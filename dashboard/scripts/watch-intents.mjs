@@ -1,19 +1,25 @@
 import { spawn } from 'node:child_process';
 import { readdir, stat } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const dashboardDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const repositoryDirectory = path.resolve(dashboardDirectory, '../..');
+const embeddedSpace = path.resolve(dashboardDirectory, '../spaces/default');
+const standaloneSpace = path.resolve(dashboardDirectory, '../templates/space');
+const spaceDirectory = existsSync(path.join(embeddedSpace, 'memory/phases/intent-lifecycle.json')) ? embeddedSpace
+  : existsSync(path.join(standaloneSpace, 'memory/phases/intent-lifecycle.json')) ? standaloneSpace
+  : (process.env.AIDLC_SPACE_ROOT ? path.resolve(process.env.AIDLC_SPACE_ROOT) : embeddedSpace);
+const repositoryDirectory = path.resolve(dashboardDirectory, '..');
 const extraWatchDirs = (process.env.AIDLC_WATCH_DIRS || '')
   .split(',')
   .map((s) => s.trim())
   .filter(Boolean)
   .map((s) => path.resolve(s));
 const watchedRoots = [
-  path.resolve(dashboardDirectory, '../spaces/default/intents'),
-  path.resolve(dashboardDirectory, '../spaces/default/telemetry'),
-  path.resolve(dashboardDirectory, '../spaces/default/memory'),
+  path.resolve(spaceDirectory, 'intents'),
+  path.resolve(spaceDirectory, 'telemetry'),
+  path.resolve(spaceDirectory, 'memory'),
   path.resolve(dashboardDirectory, '../engine'),
   ...extraWatchDirs,
 ];

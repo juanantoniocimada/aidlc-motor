@@ -13,3 +13,4 @@ dashboard/.angular/
 dashboard/public/mapa-interactivo.html
 dashboard/public/evidence/
 dashboard/public/intents/
+templates/space/telemetry/

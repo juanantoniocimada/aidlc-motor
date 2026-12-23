@@ -4,7 +4,7 @@
 
 Este motor se usa en proyectos y dominios distintos. `AI-DLC` aporta el proceso;
 el proyecto activo aporta su vocabulario, restricciones, fuentes y herramientas.
-No asumas que el intent actual pertenece a Ideal Casa ni reutilices requisitos,
+No asumas que el intent actual pertenece a un proyecto anterior ni reutilices requisitos,
 cifras, nombres de campos, URLs, rutas, modelos de datos o criterios de otro
 proyecto. Reutiliza únicamente reglas de proceso que se declaran universales en
 este documento.
@@ -19,8 +19,8 @@ este documento.
    Busca el perfil del proyecto y úsalo solo si corresponde al repositorio y al
    intent actual.
 3. Trata la memoria de dominio, fuentes de datos, decisiones y ejemplos como
-   contexto local. No cargues `vision-migracion.md`, `fuente-legacy-datos.md`,
-   reglas inmobiliarias ni herramientas de Ideal Casa en otro proyecto, salvo
+   contexto local. No cargues memorias de dominio de otro proyecto (visión, glosario, fuentes legacy,
+   reglas de negocio ni herramientas específicas de otro proyecto, salvo
    que el usuario confirme que ese proyecto depende de ellas.
 4. Si el repositorio no tiene memoria del proyecto, crea solo la estructura
    mínima AI-DLC que falte y aprende el contexto de sus archivos y de la
@@ -121,7 +121,7 @@ las solicites otra vez para la misma acción; tampoco las extiendas a una acció
 proyecto o dato materialmente distinto sin comprobar su alcance.
 
 > Los ejemplos de este documento ilustran el formato, no requisitos de
-> Ideal Casa. En particular, el número de tablas, volumen de registros,
+> ningún proyecto concreto. En particular, el número de tablas, volumen de registros,
 > selección de estados y estrategia de IDs deben derivarse del análisis y de
 > decisiones confirmadas; no copies los valores que aparezcan en ejemplos.
 
@@ -240,7 +240,7 @@ Qué debe quedar completado tras esta fase.
 - Registrar incertidumbres, amenazas a la integridad o dependencias relevantes en `risk-register.json`.
 - Separar hechos observados de probabilidad/impacto no evaluados; no inventar puntuaciones.
 - Actualizar el riesgo cuando el usuario confirme una decisión, conservando el historial en `audit.md`.
-- Agrupar discrepancias del mismo tema en un solo riesgo; no crear una tarjeta por cada fila o inmueble. Enumerar los casos en un Markdown descargable vinculado con `reportFile` cuando el detalle requiera tabla o instrucciones de resolución.
+- Agrupar discrepancias del mismo tema en un solo riesgo; no crear una tarjeta por cada registro afectado. Enumerar los casos en un Markdown descargable vinculado con `reportFile` cuando el detalle requiera tabla o instrucciones de resolución.
 ```
 
 La cabecera fija bajo el título es obligatoria: el dashboard lee de ahí las áreas y si el vídeo final es obligatorio (`true`/`false`), sin buscar por el resto del documento. Si el intent no la trae, se usa el comportamiento heredado (áreas buscadas en el alcance y «Vídeo final obligatorio: true» en cualquier parte).
@@ -409,7 +409,7 @@ actualizar el intent:
   "intents": [
     {
       "id": "001",
-      "slug": "migracion-datos-prestashop",
+      "slug": "ejemplo-cambio-proyecto",
       "title": "Título del intent del proyecto",
       "description": "Resumen del resultado acordado...",
       "status": "SPECIFICATION",

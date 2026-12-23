@@ -4,7 +4,7 @@ Motor AI-DLC agnóstico para trabajar por intents en cualquier proyecto.
 
 Este repo separa el **núcleo reusable** (engine, fases, esquemas, dashboard, prompts) de la **memoria de proyecto** (contexto, reglas y decisiones locales de cada repo). El objetivo es que cualquier persona pueda usarlo en su proyecto y que el mismo motor sirva en proyectos distintos sin arrastrar dominio.
 
-> Estado: **propuesta/base inicial**. El contenido específico de Ideal Casa no forma parte del núcleo; este repo parte de una extracción inicial y queda pendiente de validación/endurecimiento.
+> Estado: **propuesta/base inicial**. El núcleo está separado de la memoria de dominio de cada proyecto; queda pendiente validación/endurecimiento con uso real en varios proyectos.
 
 ## Qué incluye
 

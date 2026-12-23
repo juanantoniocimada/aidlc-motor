@@ -5,14 +5,20 @@
 import { readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { existsSync } from 'node:fs';
 
 const dashboardDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const aidlcDir = path.resolve(dashboardDir, '..');
 const rootDir = path.resolve(aidlcDir, '..');
 const engineDir = path.join(aidlcDir, 'engine');
-const memoryDir = path.join(aidlcDir, 'spaces/default/memory');
+const embeddedSpace = path.join(aidlcDir, 'spaces/default');
+const standaloneSpace = path.join(aidlcDir, 'templates/space');
+const spaceDirectory = existsSync(path.join(embeddedSpace, 'memory/phases/intent-lifecycle.json')) ? embeddedSpace
+  : existsSync(path.join(standaloneSpace, 'memory/phases/intent-lifecycle.json')) ? standaloneSpace
+  : (process.env.AIDLC_SPACE_ROOT ? process.env.AIDLC_SPACE_ROOT : embeddedSpace);
+const memoryDir = path.join(spaceDirectory, 'memory');
 const phasesDir = path.join(memoryDir, 'phases');
-const intentsDir = path.join(aidlcDir, 'spaces/default/intents');
+const intentsDir = path.join(spaceDirectory, 'intents');
 const outputFile = path.join(rootDir, 'mapa-interactivo.html');
 // Copia servida por el dashboard (ng serve publica dashboard/public en "/").
 const publicOutputFile = path.join(dashboardDir, 'public/mapa-interactivo.html');

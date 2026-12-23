@@ -8,13 +8,49 @@ import readline from 'node:readline/promises';
 import process from 'node:process';
 
 const engineDirectory = path.dirname(fileURLToPath(import.meta.url));
-const repositoryRoot = path.resolve(engineDirectory, '../..');
 const spaceName = process.env.AIDLC_SPACE ?? 'default';
 if (!/^[a-zA-Z0-9_-]+$/.test(spaceName)) throw new Error('AIDLC_SPACE debe ser un nombre de espacio simple.');
-const spaceRoot = path.join(repositoryRoot, 'aidlc/spaces', spaceName);
-const phasesDirectory = path.join(spaceRoot, 'memory/phases');
+
+// Layout detection: embedded (<project>/aidlc/engine) or standalone (<repo>/engine)
+const embeddedRoot = path.resolve(engineDirectory, '../..');
+const standaloneRoot = path.resolve(engineDirectory, '..');
+const existsSync = async (p) => { try { await access(p); return true; } catch { return false; } };
+const isEmbeddedLayout = await existsSync(path.join(embeddedRoot, 'aidlc/spaces'))
+  || await existsSync(path.join(engineDirectory, '../spaces'));
+const isStandaloneLayout = await existsSync(path.join(standaloneRoot, 'templates/space'));
+const repositoryRoot = process.env.AIDLC_REPO_ROOT
+  ? path.resolve(process.env.AIDLC_REPO_ROOT)
+  : (isStandaloneLayout && !isEmbeddedLayout ? standaloneRoot : embeddedRoot);
+
+const resolveFirstExisting = async (candidates) => {
+  for (const candidate of candidates) {
+    try { await access(candidate); return candidate; } catch { /* try next */ }
+  }
+  return candidates[0];
+};
+
+const configuredSpaceRoot = process.env.AIDLC_SPACE_ROOT ? path.resolve(process.env.AIDLC_SPACE_ROOT) : null;
+const spaceRootCandidates = [
+  configuredSpaceRoot,
+  path.join(repositoryRoot, 'aidlc/spaces', spaceName),          // proyecto: <root>/aidlc/spaces/default
+  path.join(repositoryRoot, 'spaces', spaceName),                // alternativo
+  path.join(engineDirectory, '../spaces', spaceName),             // engine/spaces
+  path.join(engineDirectory, '../templates/space'),               // repo agnóstico: templates/space
+  path.join(repositoryRoot, 'templates/space'),                   // repo agnóstico desde raíz
+].filter(Boolean);
+
+let spaceRoot = spaceRootCandidates[0];
+for (const candidate of spaceRootCandidates) {
+  try { await access(path.join(candidate, 'memory/phases/intent-lifecycle.json')); spaceRoot = candidate; break; } catch { /* try next */ }
+}
+
+const phasesDirectory = process.env.AIDLC_PHASES_DIR
+  ? path.resolve(process.env.AIDLC_PHASES_DIR)
+  : path.join(spaceRoot, 'memory/phases');
 const engineSchemasDirectory = path.join(engineDirectory, 'schemas');
-const spaceSchemasDirectory = path.join(spaceRoot, 'memory/schemas');
+const spaceSchemasDirectory = process.env.AIDLC_SCHEMAS_DIR
+  ? path.resolve(process.env.AIDLC_SCHEMAS_DIR)
+  : path.join(spaceRoot, 'memory/schemas');
 import ts from 'typescript';
 import Ajv2020Module from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';

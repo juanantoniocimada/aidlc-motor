@@ -10,7 +10,7 @@ import { appendEvent, assertNoBlockingDecisions, isRecordedModel, lastRecordedMo
 
 const execFile = promisify(execFileCallback);
 
-const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
+const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 
@@ -92,7 +92,7 @@ test('completion is accepted only at the final phase with a scoped approval', ()
 });
 
 test('runtime event JSON schema accepts a new event and rejects undeclared fields', async () => {
-  const schema = JSON.parse(await readFile(path.join(repoRoot, 'aidlc/spaces/default/memory/schemas/runtime-events.schema.json'), 'utf8'));
+  const schema = JSON.parse(await readFile(path.join(repoRoot, 'templates/space/memory/schemas/runtime-events.schema.json'), 'utf8'));
   const ajv = new Ajv2020({ allErrors: true, strict: false });
   addFormats(ajv);
   const validate = ajv.compile(schema);
@@ -149,9 +149,8 @@ test('hash-chained runtime events detect edits and support replay', async () => 
 });
 
 test('the model command records a model change and the chain stays valid', async () => {
-  const intentsDirectory = path.join(repoRoot, 'aidlc/spaces/default/intents');
-  const directory = await mkdtemp(path.join(intentsDirectory, 'test-model-'));
-  const engine = path.join(repoRoot, 'aidlc/engine/intent-engine.mjs');
+  const directory = await mkdtemp(path.join(intentsRoot, 'test-model-'));
+  const engine = path.join(repoRoot, 'engine/intent-engine.mjs');
   try {
     await writeFile(path.join(directory, 'intent.md'), '# Test\n\n## Criterios de aceptación\n\n- Uno\n');
     await execFile(process.execPath, [engine, 'init', directory, '--model', 'opencode/big-pickle']);
@@ -167,11 +166,11 @@ test('the model command records a model change and the chain stays valid', async
   }
 });
 
-const enginePath = path.join(repoRoot, 'aidlc/engine/intent-engine.mjs');
-const intentsRoot = path.join(repoRoot, 'aidlc/spaces/default/intents');
+const enginePath = path.join(repoRoot, 'engine/intent-engine.mjs');
+const intentsRoot = path.join(repoRoot, 'templates/space/intents');
 const firstDiscoveryCheck = async () => {
   const policy = JSON.parse(await readFile(
-    path.join(repoRoot, 'aidlc/spaces/default/memory/phases/phase-gate-policy.json'), 'utf8'));
+    path.join(repoRoot, 'templates/space/memory/phases/phase-gate-policy.json'), 'utf8'));
   return policy.phases.find((entry) => entry.phase === 'DISCOVERY').checks[0].id;
 };
 const runEngine = async (args) => execFile(process.execPath, [enginePath, ...args]);
@@ -258,8 +257,46 @@ test('sync rebuilds projections from events without duplicating transitions', as
   }
 });
 
-const readIntentJson = async (intent, file) => JSON.parse(await readFile(
-  path.join(intentsRoot, intent, file), 'utf8'));
+const minimalBacklog = {
+  version: 1,
+  phase: 'SPECIFICATION',
+  items: [{
+    type: 'EPICA',
+    id: 'EP-01',
+    title: 'Entrega',
+    description: 'Entrega de valor',
+    areas: ['Core'],
+    status: 'PENDIENTE',
+    stories: [{
+      type: 'HU',
+      id: 'HU-01-01',
+      title: 'Historia',
+      description: 'Implementar algo',
+      areas: ['Core'],
+      status: 'PENDIENTE',
+      acceptanceCriteria: ['Funciona'],
+      dependsOn: [],
+    }],
+  }],
+};
+const minimalRiskRegister = {
+  version: 1,
+  risks: [{ id: 'RISK-001', title: 'Riesgo', description: 'Desc', likelihood: 'NO_EVALUADO', impact: 'NO_EVALUADO', status: 'ABIERTO', mitigation: 'Mitigar', source: 'test' }],
+};
+const minimalQualityReview = {
+  version: 1,
+  status: 'PASS',
+  reviewScope: ['engine/intent-engine.mjs'],
+  reviewedFiles: [{ file: 'engine/intent-engine.mjs', sha256: '0'.repeat(64) }],
+  summary: { total: 0, high: 0, attention: 0 },
+  functions: [],
+};
+const readIntentJson = async (_intent, file) => {
+  if (file === 'backlog.json') return structuredClone(minimalBacklog);
+  if (file === 'risk-register.json') return structuredClone(minimalRiskRegister);
+  if (file === 'quality-review.json') return structuredClone(minimalQualityReview);
+  throw new Error(`No fixture for ${file}`);
+};
 const withTempIntent = async (setup) => {
   const directory = await mkdtemp(path.join(intentsRoot, 'test-validation-'));
   try {
@@ -273,7 +310,7 @@ const withTempIntent = async (setup) => {
 };
 
 test('validate rejects duplicate backlog IDs and circular dependencies', async () => {
-  const template = await readIntentJson('002-backend-inmobiliario', 'backlog.json');
+  const template = await readIntentJson('sample-intent', 'backlog.json');
   const story = template.items[0].stories[0];
   const duplicated = await withTempIntent(async (directory) => {
     await writeFile(path.join(directory, 'backlog.json'), JSON.stringify({
@@ -301,7 +338,7 @@ test('validate rejects duplicate backlog IDs and circular dependencies', async (
 });
 
 test('validate rejects a risk whose declared report file does not exist', async () => {
-  const template = await readIntentJson('001-migracion-datos-inmobiliarios', 'risk-register.json');
+  const template = await readIntentJson('sample-intent', 'risk-register.json');
   const result = await withTempIntent(async (directory) => {
     await writeFile(path.join(directory, 'risk-register.json'), JSON.stringify({
       ...template,
@@ -325,7 +362,7 @@ test('validate rejects visual criteria citing captures that do not exist', async
 });
 
 test('validate warns when reviewed code changed since the quality review', async () => {
-  const template = await readIntentJson('005-parametrizar-superficies', 'quality-review.json');
+  const template = await readIntentJson('sample-intent', 'quality-review.json');
   const result = await withTempIntent(async (directory) => {
     await writeFile(path.join(directory, 'quality-review.json'), JSON.stringify({
       ...template,
