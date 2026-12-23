@@ -30,6 +30,7 @@ Inspeccionar el **workspace actual donde se ejecuta/instala el motor** (no otro 
 - Comandos reales: test/build/lint/dev (solo los observados en manifests/scripts/Makefile/CI).
 - CI/CD: `.github/workflows`, pipelines, docker/compose.
 - Infra/despliegue: Dockerfiles, compose, IaC (Terraform/K8s/etc.), plataforma de despliegue, entornos, dominios, puertos/servicios (solo lo observado; no asumir proveedor).
+- Tooling local: comprobar `git` y `gh` (GitHub CLI) instalados/disponibles (`git --version`, `gh --version`, `gh auth status` solo si no expone secretos); registrar resultado observado. `gh` es requerido para flujo con GitHub (PR/issues/release); los commits git no dependen de `gh`.
 - AI-DLC existente: buscar `**/aidlc/spaces/*/memory/phases/intent-lifecycle.json`, `intents/`, `engine/`, `dashboard/` (detectar espacio/ruta real; no asumir `default`).
 
 Salida de esta fase: mapa observado (breve, con rutas).
@@ -109,6 +110,7 @@ Responder con:
 - No se copiaron datos de otro proyecto.
 - El perfil separa confirmado/observado/pendiente.
 - La estructura creada es mínima y válida.
+- Tooling verificado: `git` y `gh` (GitHub CLI) comprobados; si falta `gh`, queda registrado como pendiente/prerrequisito para operaciones GitHub.
 
 ## Ejemplo de invocación
 

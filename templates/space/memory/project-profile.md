@@ -13,6 +13,7 @@
 - Comandos de validación observados:
 - CI/CD observado:
 - Infra/despliegue observado (Docker/compose/IaC/plataforma/entornos/puertos):
+- Tooling local (git/gh): 
 - Estructura AI-DLC existente:
 
 ## Pendiente
