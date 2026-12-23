@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: engine/package-lock.json
+      - name: Instalar dependencias del motor
+        working-directory: engine
+        run: npm ci
+      - name: Tests del motor
+        working-directory: engine
+        run: npm test
+      - name: Typecheck (JSDoc + checkJs)
+        working-directory: engine
+        run: npm run typecheck
+
+  dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - name: Smoke build dashboard
+        working-directory: dashboard
+        run: |
+          npm ci
+          npm run build

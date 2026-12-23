@@ -24,14 +24,16 @@ Este repo separa el **núcleo reusable** (engine, fases, esquemas, dashboard, pr
 - **Onboarding**: analiza el workspace y genera la base mínima + perfil (sin inventar negocio).
 - **Question**: responde dudas sobre el motor usando la documentación y el estado real del repo.
 
-## Arranque rápido (propuesto)
+## Arranque rápido
 
 ```sh
-# 1) Copiar/instalar el motor en tu proyecto (o usar este repo como base)
-# 2) Ejecutar /onboarding para generar el perfil y la estructura AI-DLC
+# 1) Instalar el motor en un proyecto nuevo (no pisa archivos existentes)
+./scripts/bootstrap.sh /ruta/al/proyecto architecture-inception/aidlc
+
+# 2) Abrir el proyecto destino y ejecutar /onboarding para completar el perfil
 # 3) Crear/continuar intents con /intent
 
-# Motor (desde la carpeta donde esté engine/)
+# Tests del motor (en este repo)
 npm --prefix engine test
 ```
 
