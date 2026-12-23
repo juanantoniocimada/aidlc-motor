@@ -34,7 +34,7 @@ const children = [
   }),
   // Los datos públicos cambian con cada observación. El polling de la aplicación
   // los refresca sin que Vite recargue la página y cierre el detalle del intent.
-  spawn(process.execPath, ['node_modules/@angular/cli/bin/ng.js', 'serve', '--host', '127.0.0.1', '--port', '4301', '--live-reload=false', '--hmr=false', '--proxy-config', proxyFile], {
+  spawn(process.execPath, ['node_modules/@angular/cli/bin/ng.js', 'serve', '--host', '127.0.0.1', '--port', String(process.env.PORT || 4301), '--live-reload=false', '--hmr=false', '--proxy-config', proxyFile], {
     cwd: dashboardDirectory,
     stdio: 'inherit',
   }),
