@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+
+# Angular / dashboard local cache
+dashboard/.angular/
+
+# Generated dashboard data (regenerate per project)
+dashboard/public/mapa-interactivo.html
+dashboard/public/evidence/
+dashboard/public/intents/

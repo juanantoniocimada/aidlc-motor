@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "phases": [
+    {
+      "id": "DISCOVERY",
+      "name": "Discovery",
+      "description": "Confirm the problem, affected people, and available evidence."
+    },
+    {
+      "id": "INTENT",
+      "name": "Intent",
+      "description": "Validate what, why, scope, and open questions."
+    },
+    {
+      "id": "SPECIFICATION",
+      "name": "Specification",
+      "description": "Turn the intent into verifiable behavior and create the implementation backlog."
+    },
+    {
+      "id": "DESIGN",
+      "name": "Design",
+      "description": "Choose the technical solution without changing the business objective."
+    },
+    {
+      "id": "CONSTRUCTION",
+      "name": "Construction",
+      "description": "Implement the change and its related documentation."
+    },
+    {
+      "id": "TECHNICAL_REVIEW",
+      "name": "Technical Review",
+      "description": "Check quality, compatibility, and technical criteria."
+    },
+    {
+      "id": "BUSINESS_VALIDATION",
+      "name": "Business Validation",
+      "description": "Confirm with the requesting team that the need has been met."
+    },
+    {
+      "id": "OUTCOME_REVIEW",
+      "name": "Outcome Review",
+      "description": "Record lessons, metrics, and follow-up intents."
+    }
+  ]
+}
