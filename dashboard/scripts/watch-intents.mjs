@@ -5,15 +5,17 @@ import { fileURLToPath } from 'node:url';
 
 const dashboardDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const repositoryDirectory = path.resolve(dashboardDirectory, '../..');
+const extraWatchDirs = (process.env.AIDLC_WATCH_DIRS || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean)
+  .map((s) => path.resolve(s));
 const watchedRoots = [
   path.resolve(dashboardDirectory, '../spaces/default/intents'),
   path.resolve(dashboardDirectory, '../spaces/default/telemetry'),
   path.resolve(dashboardDirectory, '../spaces/default/memory'),
   path.resolve(dashboardDirectory, '../engine'),
-  path.resolve(repositoryDirectory, '../ideal-casa-database'),
-  ...['admin', 'back', 'front', 'frontal2', 'web'].map((name) =>
-    path.join(repositoryDirectory, name),
-  ),
+  ...extraWatchDirs,
 ];
 const ignoredDirectories = new Set(['.git', 'node_modules', '.angular', 'dist', '.venv', 'data']);
 // La telemetría solo refresca la frase; cambios de ficheros actualizan también

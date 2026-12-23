@@ -10,21 +10,21 @@ const outputFile = path.resolve(projectDirectory, 'public/intents.json');
 const publicIntentsDirectory = path.resolve(projectDirectory, 'public/intents');
 const publicEvidenceDirectory = path.resolve(projectDirectory, 'public/evidence');
 const repositoryDirectory = path.resolve(projectDirectory, '../..');
-const sqlScriptsDirectory = path.resolve(repositoryDirectory, '../ideal-casa-database/scripts');
+const configuredSqlScripts = process.env.AIDLC_SQL_SCRIPTS_DIR;
+const sqlScriptsDirectory = configuredSqlScripts ? path.resolve(configuredSqlScripts) : null;
 const imageExtensions = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif']);
 const videoExtensions = new Set(['.webm', '.mp4']);
 const evidenceCategory = (file) => {
   const name = file.toLocaleLowerCase();
   if (name.includes('admin')) return 'Admin';
-  if (name.includes('front')) return 'Frontal Ionic';
+  if (name.includes('front')) return 'Front';
   if (name.includes('web')) return 'Web';
-  if (name.includes('database') || name.includes('telefonos')) return 'Base de datos';
-  if (name.includes('endpoint')) return 'Endpoint';
+  if (name.includes('database') || name.includes('db')) return 'Base de datos';
+  if (name.includes('endpoint') || name.includes('api')) return 'API';
   return 'Verificación general';
 };
 const areaNames = [
-  ['Frontal2', /frontal2|angular native/i],
-  ['Front', /`front`|front \//i],
+  ['Front', /`front`|frontend|front \//i],
   ['Web', /`web`|web pública|web p/i],
   ['Admin', /`admin`|administración/i],
   ['Back', /`back`|backend/i],
@@ -32,8 +32,16 @@ const areaNames = [
   ['Angular', /angular/i],
 ];
 const lifecycle = JSON.parse(await readFile(lifecycleFile, 'utf8'));
-const sourceDirectories = ['admin', 'back', 'front', 'frontal2', 'web']
-  .map((directory) => path.join(repositoryDirectory, directory));
+const ignoredSourceDirs = new Set(['.git','node_modules','.angular','dist','.venv','data','architecture-inception','aidlc']);
+let sourceDirectories = [];
+try {
+  const entries = await readdir(repositoryDirectory, { withFileTypes: true });
+  sourceDirectories = entries
+    .filter((e) => e.isDirectory() && !ignoredSourceDirs.has(e.name) && !e.name.startsWith('.'))
+    .map((e) => path.join(repositoryDirectory, e.name));
+} catch {
+  sourceDirectories = [];
+}
 const detailSections = [
   ['intention', [/^intenci[oó]n$/, /^objetivo$/]],
   ['context', [/^contexto/]],
@@ -280,6 +288,7 @@ const extractTiming = (events, phaseTransactions = []) => {
 };
 
 const analyzeSqlScripts = async () => {
+  if (!sqlScriptsDirectory) return { status: 'NO_DISPONIBLE', files: [], findings: [] };
   let entries;
   try {
     entries = await readdir(sqlScriptsDirectory, { withFileTypes: true });
