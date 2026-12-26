@@ -13,6 +13,16 @@
       },
       "additionalProperties": false
     },
+    "exception": {
+      "type": "object",
+      "required": ["justification", "approvedBy"],
+      "properties": {
+        "justification": { "type": "string", "minLength": 10 },
+        "approvedBy": { "type": "string", "minLength": 1 },
+        "phase": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
     "criteria": {
       "type": "array",
       "items": {

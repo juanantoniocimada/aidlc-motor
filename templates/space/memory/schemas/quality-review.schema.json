@@ -2,10 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "AI-DLC technical quality review",
   "type": "object",
-  "required": ["status", "reviewScope", "reviewedFiles", "summary", "functions"],
+  "required": ["status", "reviewScope", "reviewedFiles", "summary", "functions", "findings"],
   "properties": {
-    "status": { "type": "string", "minLength": 1 },
-    "reviewScope": { "type": "array" },
+    "status": { "enum": ["OK", "ATENCION", "ALTA"] },
+    "reviewScope": { "type": "array", "items": { "type": "string" } },
     "reviewedFiles": {
       "type": "array",
       "items": {
@@ -44,13 +44,31 @@
           "returns": { "type": "integer", "minimum": 0 },
           "maxNesting": { "type": "integer", "minimum": 0 },
           "calls": { "type": "integer", "minimum": 0 },
-          "status": { "type": "string" },
+          "status": { "enum": ["OK", "ATENCION", "ALTA"] },
           "snippet": { "type": "string" },
           "code": { "type": "string" }
         },
         "additionalProperties": true
       }
-    }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "category", "severity", "status", "evidence"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "category": { "enum": ["DUPLICACION", "DEUDA_ESQUEMA_MIGRACIONES", "ERRORES_REINTENTOS", "SECRETOS_CONFIG", "SEGURIDAD_MINIMA", "TESTS_CI", "OBSERVABILIDAD", "OTRO"] },
+          "severity": { "enum": ["OK", "ATENCION", "ALTA"] },
+          "status": { "enum": ["OK", "ATENCION", "ALTA"] },
+          "summary": { "type": "string" },
+          "evidence": { "type": "string", "minLength": 1 },
+          "recommendation": { "type": "string" }
+        },
+        "additionalProperties": true
+      }
+    },
+    "reviewNotes": { "type": "array", "items": { "type": "string" } }
   },
   "additionalProperties": true
 }

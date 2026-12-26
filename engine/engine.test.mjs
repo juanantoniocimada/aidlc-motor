@@ -284,12 +284,20 @@ const minimalRiskRegister = {
   risks: [{ id: 'RISK-001', title: 'Riesgo', description: 'Desc', likelihood: 'NO_EVALUADO', impact: 'NO_EVALUADO', status: 'ABIERTO', mitigation: 'Mitigar', source: 'test' }],
 };
 const minimalQualityReview = {
-  version: 1,
-  status: 'PASS',
+  status: 'OK',
   reviewScope: ['engine/intent-engine.mjs'],
   reviewedFiles: [{ file: 'engine/intent-engine.mjs', sha256: '0'.repeat(64) }],
   summary: { total: 0, high: 0, attention: 0 },
   functions: [],
+  findings: [
+    { id: 'FIND-DUPLICACION', category: 'DUPLICACION', severity: 'OK', status: 'OK', evidence: 'file:engine/intent-engine.mjs' },
+    { id: 'FIND-DEUDA_ESQUEMA_MIGRACIONES', category: 'DEUDA_ESQUEMA_MIGRACIONES', severity: 'OK', status: 'OK', evidence: 'file:engine/intent-engine.mjs' },
+    { id: 'FIND-ERRORES_REINTENTOS', category: 'ERRORES_REINTENTOS', severity: 'OK', status: 'OK', evidence: 'file:engine/intent-engine.mjs' },
+    { id: 'FIND-SECRETOS_CONFIG', category: 'SECRETOS_CONFIG', severity: 'OK', status: 'OK', evidence: 'file:engine/intent-engine.mjs' },
+    { id: 'FIND-SEGURIDAD_MINIMA', category: 'SEGURIDAD_MINIMA', severity: 'OK', status: 'OK', evidence: 'file:engine/intent-engine.mjs' },
+    { id: 'FIND-TESTS_CI', category: 'TESTS_CI', severity: 'OK', status: 'OK', evidence: 'file:engine/intent-engine.mjs' },
+    { id: 'FIND-OBSERVABILIDAD', category: 'OBSERVABILIDAD', severity: 'OK', status: 'OK', evidence: 'file:engine/intent-engine.mjs' },
+  ],
 };
 const readIntentJson = async (_intent, file) => {
   if (file === 'backlog.json') return structuredClone(minimalBacklog);
@@ -511,6 +519,133 @@ test('validate accepts the canonical renamed evidence file for a signed gate', a
     await rename(path.join(directory, 'construction-evidence.md'), path.join(directory, 'construccion-evidencia.md'));
     const validation = await commandOutput(runEngine(['validate', directory]));
     assert.equal(validation.failed, false);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('transition rechaza fase inválida y sugiere catálogo (QUALITY_REVIEW -> TECHNICAL_REVIEW)', async () => {
+  const directory = await mkdtemp(path.join(intentsRoot, 'test-phase-alias-'));
+  try {
+    await writeFile(path.join(directory, 'intent.md'), '# Test\n\n## Criterios de aceptación\n\n- Uno\n');
+    await runEngine(['init', directory]);
+    const result = await commandOutput(runEngine(['transition', directory, '--to', 'QUALITY_REVIEW', '--approval', 'x']));
+    assert.equal(result.failed, true);
+    assert.match(`${result.stdout}\n${result.stderr}`, /Fase inválida: "QUALITY_REVIEW".*TECHNICAL_REVIEW/);
+    assert.match(`${result.stdout}\n${result.stderr}`, /Fases válidas/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('status --next pregunta explícitamente antes de pasar de fase (no sugiere por su cuenta)', async () => {
+  const directory = await mkdtemp(path.join(intentsRoot, 'test-next-question-'));
+  try {
+    await writeFile(path.join(directory, 'intent.md'), '# Test\n\n## Criterios de aceptación\n\n- Uno\n');
+    await runEngine(['init', directory]);
+    // marcar checks de DISCOVERY como PASS
+    const gates = JSON.parse(await readFile(path.join(directory, 'checklist-fase-actual.json'), 'utf8'));
+    for (const check of gates.checks) {
+      const ev = path.join(directory, `${check.id}.md`);
+      await writeFile(ev, 'ok');
+      await runEngine(['check', directory, check.id, '--status', 'PASS', '--actor', 'usuario', '--evidence', `file:${check.id}.md`]);
+    }
+    const result = await commandOutput(runEngine(['status', directory, '--next']));
+    assert.equal(result.failed, false);
+    const output = `${result.stdout}\n${result.stderr}`;
+    assert.match(output, /PREGUNTA OBLIGATORIA/);
+    assert.match(output, /¿Quieres pasar de fase DISCOVERY -> INTENT\?/);
+    assert.match(output, /Solo si el usuario confirma explícitamente/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('validate rechaza backlog con estado no permitido y da error accionable', async () => {
+  const result = await withTempIntent(async (directory) => {
+    await writeFile(path.join(directory, 'backlog.json'), JSON.stringify({
+      version: 1, phase: 'SPECIFICATION',
+      items: [{ type: 'HU', id: 'HU-001', title: 'T', description: 'D', areas: ['A'], status: 'COMPLETADA', acceptanceCriteria: ['ok'] }],
+    }, null, 2));
+  });
+  assert.equal(result.failed, true);
+  const output = `${result.stdout}\n${result.stderr}`;
+  assert.match(output, /Estados permitidos/);
+  assert.match(output, /HECHA/);
+});
+
+test('validate exige HU smoke-e2e cuando backlog declara integración multi-servicio', async () => {
+  const result = await withTempIntent(async (directory) => {
+    await writeFile(path.join(directory, 'backlog.json'), JSON.stringify({
+      version: 1, phase: 'SPECIFICATION', requiresIntegrationSmoke: true, services: ['front', 'api', 'worker'],
+      items: [{ type: 'HU', id: 'HU-001', title: 'API', description: 'D', areas: ['api'], status: 'PENDIENTE', acceptanceCriteria: ['ok'] }],
+    }, null, 2));
+  });
+  assert.equal(result.failed, true);
+  assert.match(`${result.stdout}\n${result.stderr}`, /smoke test end-to-end.*smoke-e2e/s);
+});
+
+test('validate rechaza quality-review con estado no permitido y sin categorías mínimas', async () => {
+  const result = await withTempIntent(async (directory) => {
+    await writeFile(path.join(directory, 'quality-review.json'), JSON.stringify({
+      status: 'HIGH',
+      reviewScope: ['x'],
+      reviewedFiles: [],
+      summary: { total: 0, high: 0, attention: 0 },
+      functions: [{ name: 'f', file: 'x.ts', status: 'HIGH' }],
+      findings: [],
+    }, null, 2));
+  });
+  assert.equal(result.failed, true);
+  const output = `${result.stdout}\n${result.stderr}`;
+  assert.match(output, /no permitido|Valores válidos|OK, ATENCION, ALTA/);
+  assert.match(output, /falta hallazgo obligatorio de categoría/);
+});
+
+test('validate exige imagen y vídeo en visual-evidence para fases con entregable verificable', async () => {
+  const directory = await mkdtemp(path.join(intentsRoot, 'test-visual-required-'));
+  try {
+    await writeFile(path.join(directory, 'intent.md'), '# Test\n\n## Criterios de aceptación\n\n- Uno\n');
+    await runEngine(['init', directory]);
+    // Avanzar a CONSTRUCTION no es práctico aquí; simulamos estado en CONSTRUCTION.
+    const state = JSON.parse(await readFile(path.join(directory, 'intent-state.json'), 'utf8'));
+    state.phase = 'CONSTRUCTION';
+    await writeFile(path.join(directory, 'intent-state.json'), JSON.stringify(state, null, 2));
+    const gates = JSON.parse(await readFile(path.join(directory, 'checklist-fase-actual.json'), 'utf8'));
+    gates.phase = 'CONSTRUCTION';
+    await writeFile(path.join(directory, 'checklist-fase-actual.json'), JSON.stringify(gates, null, 2));
+    await mkdir(path.join(directory, 'visual-evidence'), { recursive: true });
+    await writeFile(path.join(directory, 'visual-evidence', 'front-pending.png'), 'png');
+    await writeFile(path.join(directory, 'visual-evidence.json'), JSON.stringify({
+      criteria: [{ id: 'C1', application: 'web', route: '/', expected: 'ok', evidence: ['visual-evidence/front-pending.png'] }]
+    }, null, 2));
+    const result = await commandOutput(runEngine(['validate', directory]));
+    assert.equal(result.failed, true);
+    assert.match(`${result.stdout}\n${result.stderr}`, /requiere al menos un vídeo/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('validate acepta excepción justificada en visual-evidence sin imagen/vídeo', async () => {
+  const directory = await mkdtemp(path.join(intentsRoot, 'test-visual-exception-'));
+  try {
+    await writeFile(path.join(directory, 'intent.md'), '# Test\n\n## Criterios de aceptación\n\n- Uno\n');
+    await runEngine(['init', directory]);
+    const state = JSON.parse(await readFile(path.join(directory, 'intent-state.json'), 'utf8'));
+    state.phase = 'CONSTRUCTION';
+    await writeFile(path.join(directory, 'intent-state.json'), JSON.stringify(state, null, 2));
+    const gates = JSON.parse(await readFile(path.join(directory, 'checklist-fase-actual.json'), 'utf8'));
+    gates.phase = 'CONSTRUCTION';
+    await writeFile(path.join(directory, 'checklist-fase-actual.json'), JSON.stringify(gates, null, 2));
+    await writeFile(path.join(directory, 'visual-evidence.json'), JSON.stringify({
+      exception: { justification: 'Cambio solo backend sin UI verificable en esta fase.', approvedBy: 'usuario', phase: 'CONSTRUCTION' },
+      criteria: []
+    }, null, 2));
+    const result = await commandOutput(runEngine(['validate', directory]));
+    const output = `${result.stdout}\n${result.stderr}`;
+    assert.doesNotMatch(output, /requiere al menos una captura de imagen/);
+    assert.doesNotMatch(output, /requiere al menos un vídeo/);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

@@ -167,8 +167,15 @@ function resolveModel(options = {}, events = []) {
   return lastRecordedModel(events) ?? 'No disponible';
 }
 
+const phaseAliases = {
+  QUALITY_REVIEW: 'TECHNICAL_REVIEW',
+};
+
 function assertPhase(phase) {
-  if (!phaseIds.includes(phase)) fail(`Fase desconocida: ${phase}. Catálogo: ${phaseIds.join(', ')}`);
+  if (phaseIds.includes(phase)) return;
+  const alias = phaseAliases[phase];
+  if (alias) fail(`Fase inválida: "${phase}". Este motor usa "${alias}" (catálogo programático). Fases válidas: ${phaseIds.join(', ')}`);
+  fail(`Fase desconocida: "${phase}". Fases válidas (fuente única): ${phaseIds.join(', ')}`);
 }
 
 function resolveIntentDirectory(input) {
@@ -531,7 +538,14 @@ async function validateWithSchema(value, schemaRelativePath, label, errors) {
   const schema = JSON.parse(await readFile(schemaPath, 'utf8'));
   const validate = ajv.compile(schema);
   if (!validate(value)) {
-    for (const error of validate.errors ?? []) errors.push(`${label} ${error.instancePath || '/'} ${error.message}`);
+    for (const error of validate.errors ?? []) {
+      const base = `${label} ${error.instancePath || '/'} ${error.message}`;
+      if (error.keyword === 'enum' && /status/.test(error.instancePath || '')) {
+        errors.push(`${base}. Estados permitidos (fuente única schema): ${(error.params?.allowedValues ?? []).join(' | ') || 'ver schema'}. No se permite normalización libre (ej. COMPLETADA no es válida; usa HECHA).`);
+      } else {
+        errors.push(base);
+      }
+    }
   }
   await traceStep('ha comprobado el formato de ' + label + ' con', path.basename(schemaRelativePath), 'schema',
     { method: 'validateWithSchema', status: errors.length === before ? 'success' : 'error',
@@ -678,6 +692,16 @@ async function validateIntent(directory, { requireState = false } = {}) {
       await traceStep('comprueba ciclos de dependencias desde', item.id, 'backlog',
         { method: 'validateIntent', status: before === errors.length ? 'success' : 'error' });
     }
+
+    const requiresIntegrationSmoke = backlogDocument.requiresIntegrationSmoke === true || (Array.isArray(backlogDocument.services) && backlogDocument.services.length >= 2);
+    if (requiresIntegrationSmoke) {
+      const hasSmokeE2E = items.some((item) => item.type === 'HU' && Array.isArray(item.tags) && item.tags.includes('smoke-e2e'));
+      await traceStep('comprueba que exista una HU de smoke test end-to-end en', files.backlog, 'file',
+        { method: 'validateIntent', status: hasSmokeE2E ? 'success' : 'error' });
+      if (!hasSmokeE2E) {
+        errors.push(`${files.backlog}: falta una HU explícita de smoke test end-to-end (tag "smoke-e2e") para validar la cadena completa (front -> API -> BD/cola -> worker -> resultado). Añade una HU con tags ["smoke-e2e"] o marca requiresIntegrationSmoke=false solo si no aplica.`);
+      }
+    }
   }
 
   const riskDocument = documents['risk-register.json'];
@@ -693,42 +717,95 @@ async function validateIntent(directory, { requireState = false } = {}) {
   }
 
   const visualDocument = documents['visual-evidence.json'];
-  if (visualDocument) for (const criterion of visualDocument.criteria ?? []) {
-    for (const evidence of criterion.evidence ?? []) {
-      const before = errors.length;
-      const inIntent = path.resolve(directory, evidence);
-      const inVisual = path.resolve(directory, 'visual-evidence', evidence);
-      const inside = (candidate) => candidate.startsWith(`${directory}${path.sep}`);
-      if (!inside(inIntent) && !inside(inVisual)) {
-        errors.push(`visual-evidence.json: el criterio ${criterion.id} cita evidencia fuera del intent (${evidence}).`);
-      } else if (!await exists(inIntent) && !await exists(inVisual)) {
-        errors.push(`visual-evidence.json: el criterio ${criterion.id} cita evidencia inexistente (${evidence}).`);
+  if (visualDocument) {
+    const visualException = visualDocument.exception;
+    const evidenceFiles = [];
+    for (const criterion of visualDocument.criteria ?? []) {
+      for (const evidence of criterion.evidence ?? []) {
+        const before = errors.length;
+        const inIntent = path.resolve(directory, evidence);
+        const inVisual = path.resolve(directory, 'visual-evidence', evidence);
+        const inside = (candidate) => candidate.startsWith(`${directory}${path.sep}`);
+        if (!inside(inIntent) && !inside(inVisual)) {
+          errors.push(`visual-evidence.json: el criterio ${criterion.id} cita evidencia fuera del intent (${evidence}).`);
+        } else if (!await exists(inIntent) && !await exists(inVisual)) {
+          errors.push(`visual-evidence.json: el criterio ${criterion.id} cita evidencia inexistente (${evidence}).`);
+        } else {
+          evidenceFiles.push(evidence);
+        }
+        await traceStep('comprueba una evidencia visual del criterio ' + criterion.id + ' en', 'visual-evidence.json', 'file',
+          { method: 'validateIntent', status: before === errors.length ? 'success' : 'error' });
       }
-      await traceStep('comprueba una evidencia visual del criterio ' + criterion.id + ' en', 'visual-evidence.json', 'file',
-        { method: 'validateIntent', status: before === errors.length ? 'success' : 'error' });
+    }
+    const phaseRequiresVisual = ['CONSTRUCTION', 'TECHNICAL_REVIEW', 'BUSINESS_VALIDATION'].includes(statePhase);
+    const hasImage = evidenceFiles.some((file) => /\.(png|jpg|jpeg|webp|gif)$/i.test(file));
+    const hasVideo = evidenceFiles.some((file) => /\.(mp4|webm|mov)$/i.test(file));
+    if (visualException) {
+      if (!visualException.justification || !visualException.approvedBy) {
+        errors.push('visual-evidence.json: la excepción requiere justification y approvedBy trazables.');
+      }
+    } else if (phaseRequiresVisual) {
+      if (!hasImage) errors.push(`visual-evidence.json: fase ${statePhase} requiere al menos una captura de imagen (ventana/app/flujo relevante), o una excepción justificada trazable.`);
+      if (!hasVideo) errors.push(`visual-evidence.json: fase ${statePhase} requiere al menos un vídeo del resultado real del intent/fase, o una excepción justificada trazable.`);
+      const badNames = evidenceFiles.filter((file) => /screenshot|captura|pantalla|desktop|escritorio/i.test(path.basename(file)));
+      if (badNames.length) warnings.push(`visual-evidence.json: nombres poco auditables/genéricos (${badNames.join(', ')}). Usa nombres por flujo/criterio (ej. front-pending.png, adminer-tasks.png, e2e-real.mp4).`);
     }
   }
 
   const qualityDocument = documents['quality-review.json'];
-  if (qualityDocument) for (const reviewed of qualityDocument.reviewedFiles ?? []) {
-    if (!reviewed.file) continue;
-    await traceStep('comprueba la vigencia de la revisión de ' + reviewed.file + ' en', 'quality-review.json', 'file',
-      { method: 'validateIntent', status: 'start' });
-    let reviewedPath = null;
-    for (const candidate of [path.resolve(repositoryRoot, reviewed.file), path.resolve(repositoryRoot, '..', reviewed.file)]) {
-      if (await exists(candidate)) { reviewedPath = candidate; break; }
+  if (qualityDocument) {
+    const allowedQualityStatuses = new Set(['OK', 'ATENCION', 'ALTA']);
+    if (!allowedQualityStatuses.has(qualityDocument.status)) {
+      errors.push(`quality-review.json: status "${qualityDocument.status}" no permitido. Valores válidos: OK, ATENCION, ALTA.`);
     }
-    if (!reviewedPath) {
-      warnings.push(`quality-review.json: el archivo revisado ya no existe (${reviewed.file}); la revisión puede estar caducada.`);
-      await traceStep('detecta una fuente revisada que ya no existe en', 'quality-review.json', 'file',
-        { method: 'validateIntent', status: 'warning', code: 'REVIEW_SOURCE_MISSING' });
-      continue;
+    for (const fn of qualityDocument.functions ?? []) {
+      if (!allowedQualityStatuses.has(fn.status)) {
+        errors.push(`quality-review.json: función ${fn.name ?? fn.file ?? '?'} tiene status "${fn.status}" no permitido. Valores válidos: OK, ATENCION, ALTA.`);
+      }
     }
-    if (reviewed.sha256) {
-      const digest = createHash('sha256').update(await readFile(reviewedPath)).digest('hex');
-      if (digest !== reviewed.sha256) warnings.push(`quality-review.json caducado: ${reviewed.file} cambió desde la revisión.`);
-      await traceStep(digest !== reviewed.sha256 ? 'detecta una revisión caducada en' : 'confirma que la fuente revisada no cambió en',
-        'quality-review.json', 'file', { method: 'validateIntent', status: digest !== reviewed.sha256 ? 'warning' : 'success' });
+    const requiredFindingCategories = ['DUPLICACION', 'DEUDA_ESQUEMA_MIGRACIONES', 'ERRORES_REINTENTOS', 'SECRETOS_CONFIG', 'SEGURIDAD_MINIMA', 'TESTS_CI', 'OBSERVABILIDAD'];
+    const findings = Array.isArray(qualityDocument.findings) ? qualityDocument.findings : [];
+    const categories = new Set(findings.map((finding) => finding?.category));
+    for (const category of requiredFindingCategories) {
+      const hasCategory = categories.has(category);
+      await traceStep('comprueba hallazgo mínimo de categoría ' + category + ' en', 'quality-review.json', 'file',
+        { method: 'validateIntent', status: hasCategory ? 'success' : 'error' });
+      if (!hasCategory) errors.push(`quality-review.json: falta hallazgo obligatorio de categoría ${category} (evidencia trazable requerida).`);
+    }
+    for (const finding of findings) {
+      if (!allowedQualityStatuses.has(finding?.status) || !allowedQualityStatuses.has(finding?.severity)) {
+        errors.push(`quality-review.json: hallazgo ${finding?.id ?? '?'} usa estado no permitido. Valores válidos: OK, ATENCION, ALTA.`);
+      }
+      if (!finding?.evidence || String(finding.evidence).trim().length < 5) {
+        errors.push(`quality-review.json: hallazgo ${finding?.id ?? '?'} requiere evidencia trazable (campo evidence).`);
+      }
+    }
+    const summary = qualityDocument.summary ?? {};
+    const derivedStatus = (summary.high ?? 0) > 0 ? 'ALTA' : (summary.attention ?? 0) > 0 ? 'ATENCION' : 'OK';
+    if (allowedQualityStatuses.has(qualityDocument.status) && qualityDocument.status !== derivedStatus) {
+      errors.push(`quality-review.json: status global "${qualityDocument.status}" no coincide con summary (esperado ${derivedStatus} por high=${summary.high ?? 0}, attention=${summary.attention ?? 0}).`);
+    }
+
+    for (const reviewed of qualityDocument.reviewedFiles ?? []) {
+      if (!reviewed.file) continue;
+      await traceStep('comprueba la vigencia de la revisión de ' + reviewed.file + ' en', 'quality-review.json', 'file',
+        { method: 'validateIntent', status: 'start' });
+      let reviewedPath = null;
+      for (const candidate of [path.resolve(repositoryRoot, reviewed.file), path.resolve(repositoryRoot, '..', reviewed.file)]) {
+        if (await exists(candidate)) { reviewedPath = candidate; break; }
+      }
+      if (!reviewedPath) {
+        warnings.push(`quality-review.json: el archivo revisado ya no existe (${reviewed.file}); la revisión puede estar caducada.`);
+        await traceStep('detecta una fuente revisada que ya no existe en', 'quality-review.json', 'file',
+          { method: 'validateIntent', status: 'warning', code: 'REVIEW_SOURCE_MISSING' });
+        continue;
+      }
+      if (reviewed.sha256) {
+        const digest = createHash('sha256').update(await readFile(reviewedPath)).digest('hex');
+        if (digest !== reviewed.sha256) warnings.push(`quality-review.json caducado: ${reviewed.file} cambió desde la revisión.`);
+        await traceStep(digest !== reviewed.sha256 ? 'detecta una revisión caducada en' : 'confirma que la fuente revisada no cambió en',
+          'quality-review.json', 'file', { method: 'validateIntent', status: digest !== reviewed.sha256 ? 'warning' : 'success' });
+      }
     }
   }
 
@@ -1003,20 +1080,50 @@ async function analyzeCode(directory, includePaths) {
     high: functions.filter((item) => item.status === 'ALTA').length,
     attention: functions.filter((item) => item.status === 'ATENCION').length,
   };
+  const overallStatus = summary.high > 0 ? 'ALTA' : summary.attention > 0 ? 'ATENCION' : 'OK';
+  const requiredFindingCategories = [
+    'DUPLICACION',
+    'DEUDA_ESQUEMA_MIGRACIONES',
+    'ERRORES_REINTENTOS',
+    'SECRETOS_CONFIG',
+    'SEGURIDAD_MINIMA',
+    'TESTS_CI',
+    'OBSERVABILIDAD',
+  ];
+  const existingFindings = Array.isArray(existing.findings) ? existing.findings : [];
+  const findings = requiredFindingCategories.map((category) => {
+    const found = existingFindings.find((item) => item?.category === category);
+    if (found) return found;
+    return {
+      id: `FIND-${category}`,
+      category,
+      severity: 'ATENCION',
+      status: 'ATENCION',
+      summary: `Revisión manual requerida: ${category.toLowerCase().replace(/_/g, ' ')}.`,
+      evidence: 'PENDIENTE: registrar evidencia trazable (file:<ruta> o referencia verificable) y resultado real.',
+      recommendation: 'Revisar y actualizar este hallazgo con evidencia trazable antes de cerrar TECHNICAL_REVIEW.',
+    };
+  });
+  for (const extra of existingFindings) {
+    if (!requiredFindingCategories.includes(extra?.category)) findings.push(extra);
+  }
   await atomicJson(path.join(directory, 'quality-review.json'), {
     ...existing,
-    status: 'ANALYZED',
+    status: overallStatus,
     reviewScope: [
       'Inventario determinista de complejidad ciclomática mediante AST de TypeScript (comando analyze-code del motor).',
       `Archivos: ${uniqueFiles.length} fuentes (${[...analyzableExtensions].join(', ')}) en ${includePaths.join(', ')}, excluyendo *.spec.* y *.test.*.`,
       'Los umbrales marcan ALTA (>20), ATENCION (>10) y OK (<=10); no equivalen a una revisión semántica ni a pruebas de seguridad.',
+      'Hallazgos mínimos obligatorios cubiertos por categoría (duplicación, deuda esquema/migraciones, errores/reintentos, secretos/config, seguridad mínima, tests/CI, observabilidad).',
     ],
     reviewedFiles,
     summary,
     functions,
+    findings,
     reviewNotes: existing.reviewNotes ?? [
       'La complejidad es una señal de mantenimiento. Las funciones marcadas requieren revisión humana según contexto; el umbral por sí solo no implica un defecto.',
       'Este informe no afirma ejecución de pruebas ni revisión semántica completa.',
+      'Los hallazgos deben registrar evidencia trazable; no se permite cerrarlos solo en chat.',
     ],
   });
   return { files: uniqueFiles.length, ...summary };
@@ -1112,7 +1219,9 @@ async function executeCli() {
       console.log(`  ${engineCommand(`decision ${input} resolve --id ${first.id} --resolution "<respuesta>" --actor user`)}`);
     } else if (nextPhase) {
       console.log(`Todas las comprobaciones de ${state.phase} están en PASS.`);
-      console.log('Siguiente comando:');
+      console.log(`PREGUNTA OBLIGATORIA (no asumir): ¿Quieres pasar de fase ${state.phase} -> ${nextPhase}? Responde explícitamente sí/no.`);
+      console.log(`Fases válidas (catálogo): ${phaseIds.join(' -> ')}`);
+      console.log('Solo si el usuario confirma explícitamente, ejecutar:');
       console.log(`  ${engineCommand(`approve ${input} --action phase-transition --target ${nextPhase} --actor usuario`)}`);
       console.log(`  ${engineCommand(`transition ${input} --to ${nextPhase} --approval <id-de-la-aprobación>`)}`);
     } else {
@@ -1301,7 +1410,10 @@ async function executeCli() {
     if (!reduced.state) fail('No hay estado; usa init/adopt.');
     assertNoBlockingDecisions(reduced.decisions);
     const currentPhase = reduced.state.phase;
-    if (phaseIds[phaseIds.indexOf(currentPhase) + 1] !== toPhase) fail(`Solo se permite avanzar de ${currentPhase} a ${phaseIds[phaseIds.indexOf(currentPhase) + 1] ?? '(fin)'}.`);
+    const expectedNext = phaseIds[phaseIds.indexOf(currentPhase) + 1] ?? null;
+    if (expectedNext !== toPhase) {
+      fail(`Transición inválida: desde ${currentPhase} solo se puede avanzar a ${expectedNext ?? '(fin)'} (catálogo programático). Fase solicitada: ${toPhase}. Fases válidas: ${phaseIds.join(', ')}`);
+    }
     const validation = await validateIntent(directory, { requireState: true });
     if (!validation.ok) fail(`Validación bloqueante:\n${validation.errors.join('\n')}`);
     await ensurePhaseArtifacts(directory, currentPhase);

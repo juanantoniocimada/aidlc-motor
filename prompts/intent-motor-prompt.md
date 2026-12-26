@@ -53,9 +53,7 @@ este documento.
   resultado.
 - Distingue `PENDIENTE`/`NO_DISPONIBLE` de `KO`: ausencia de análisis o evidencia
   no demuestra un fallo.
-- La evidencia gráfica y de vídeo es **obligatoria antes de pasar de fase**: cada
-  fase debe registrar evidencia visual/vídeo verificable (`visual-evidence.json` y
-  archivos asociados) antes de aprobar su transición.
+- La evidencia visual verificable es **obligatoria en fases con entregable verificable** (`CONSTRUCTION`, `TECHNICAL_REVIEW`, `BUSINESS_VALIDATION`) según `phase-gate-policy.json` (fuente única). En esas fases registra `visual-evidence.json` y archivos en `visual-evidence/` (captura solo ventana/app/flujo relevante; vídeo del resultado real). Para UI web usar captura headless (Chrome/Puppeteer/Playwright), no escritorio completo. Para Adminer/login automatizar login+captura. Limpiar evidencias antiguas reemplazadas. Nombrado auditable (`front-pending`, `front-done`, `adminer-tasks`, `e2e-real.mp4`). Excepción solo si está justificada y trazada en `visual-evidence.json`. Ver `docs/guia-evidencias-visuales.md`.
 - Agrupa riesgos por causa o tema, no por cada registro afectado. Distingue
   observación, consecuencia posible, evidencia, mitigación y estado. Usa
   `NO_EVALUADO` si no hay base para probabilidad o impacto. Aceptar un riesgo
@@ -149,11 +147,8 @@ persistentes lo requieren, manteniendo registro inequívoco de las transiciones:
 Estados del intent: `ACTIVE` (en curso), `BLOCKED` (parado con motivo; se
 reanuda solo con aprobación para la fase activa) y `COMPLETED` (solo desde
 `OUTCOME_REVIEW` con aprobación). Una transición solo avanza a la fase
-inmediatamente siguiente y requiere confirmación explícita del usuario;
-al completarla, resume el resultado, di la siguiente fase y pregunta si
-tienes alguna duda antes de avanzar. Las duraciones no medidas se etiquetan
-como estimadas o no disponibles, nunca como exactas. Las reglas de pruebas y
-evidencias por fase están en `phases/construction.md`.
+inmediatamente siguiente y requiere confirmación explícita del usuario.
+**No supongas ni sugieras la siguiente fase por tu cuenta**: los nombres salen del catálogo (`intent-lifecycle.json`, fuente única). Al completar una fase, resume el resultado y **pregunta explícitamente**: "¿Quieres pasar de fase `<actual>` a `<siguiente-del-catálogo>`? (sí/no)". Solo si el usuario confirma, ejecuta la transición con aprobación. Si propone una fase inválida, muestra error claro y fases válidas. Las duraciones no medidas se etiquetan como estimadas o no disponibles, nunca como exactas. Las reglas de pruebas y evidencias por fase están en `phases/construction.md`.
 
 ---
 
@@ -339,9 +334,13 @@ La cabecera fija bajo el título es obligatoria: el dashboard lee de ahí las á
 | <fase anterior> | <siguiente fase confirmada> | <actor que confirmó> | <timestamp real> | <medida por runtime o no disponible> |
 ```
 
-### 5. Registrar riesgos del intent
+### 5. Registrar riesgos y hallazgos (determinista)
 
-Cuando haya riesgos, crear `risk-register.json` con este formato (usar `NO_EVALUADO` cuando no exista evidencia para estimar probabilidad o impacto):
+- Riesgos: deben quedar en `risk-register.json` (fuente única trazable). Si se detecta un riesgo, registrarlo aquí; no dejarlo solo en chat. `risk-register.json` es artefacto requerido en `TECHNICAL_REVIEW`.
+- Hallazgos de código/revisión: deben quedar en `quality-review.json` con evidencia trazable. Estados permitidos: `OK | ATENCION | ALTA` (sin variantes libres). Debe cubrir categorías mínimas: duplicación, deuda de esquema/migraciones, errores/reintentos, secretos/config hardcodeada, seguridad mínima, tests/CI, observabilidad.
+- Sin registro válido no se avanza de fase.
+
+Formato `risk-register.json` (usar `NO_EVALUADO` cuando no exista evidencia para estimar probabilidad o impacto):
 
 ```json
 {
@@ -437,6 +436,12 @@ actualizar el intent:
 }
 ```
 
+### Reglas deterministas de backlog
+
+- Estados permitidos (fuente única: `memory/schemas/backlog.schema.json`): `PENDIENTE | EN CURSO | BLOQUEADA | HECHA`. No usar variantes (`COMPLETADA`, `DONE`, etc.) ni normalización libre; el motor valida y falla con error accionable.
+- En intents de esqueleto/integración con múltiples servicios, el backlog debe declarar `requiresIntegrationSmoke: true` y/o `services` (>=2) y contener una HU explícita con tag `smoke-e2e` que valide la cadena completa (front -> API -> BD/cola -> worker -> resultado), no solo healthchecks por componente.
+- En revisión de backlog, validar que exista al menos esa HU de “conexión completa” cuando aplique.
+
 ---
 
 ## Pasar fase por fase
@@ -444,20 +449,17 @@ actualizar el intent:
 Motor debe:
 
 1. **Al crear intent**: Iniciar en DISCOVERY
-2. **Problema y evidencia suficientemente entendidos**: resumir y pedir
-   confirmación para pasar a INTENT.
-3. **Intención, alcance y criterios entendidos**: redactarlos desde la
-   conversación, enumerar decisiones materiales pendientes y pedir confirmación
-   para pasar a SPECIFICATION.
-4. **Generar backlog completo**: mostrarlo y permitir revisión antes de DESIGN;
-   aceptar `next`/`siguiente` como aprobación cuando no quede ninguna decisión
-   material sin resolver.
-5. **Registrar transiciones** en `audit.md` y `runtime-events.jsonl`
+2. **Problema y evidencia suficientemente entendidos**: resumir y **preguntar explícitamente** si pasar a INTENT (no asumir).
+3. **Intención, alcance y criterios entendidos**: redactarlos desde la conversación, enumerar decisiones materiales pendientes y **preguntar explícitamente** si pasar a SPECIFICATION.
+4. **Generar backlog completo**: mostrarlo y permitir revisión antes de DESIGN; aceptar `next`/`siguiente` como confirmación explícita solo cuando no quede ninguna decisión material sin resolver.
+5. **Registrar transiciones** en `audit.md` y `runtime-events.jsonl`.
+
+Regla: nunca sugerir/ejecutar cambio de fase sin pregunta explícita y confirmación del usuario. La siguiente fase se determina solo por catálogo (`intent-lifecycle.json`).
 
 **Formato de confirmación usuario**:
-- `✅ Confirmar` — Pasar a siguiente fase
+- `✅ Confirmar` — Pasar a la fase siguiente del catálogo (solo la indicada)
 - `❓ Aclarar` — Pedir más detalles
-- `❌ Rechazar` — Volver a fase anterior
+- `❌ Rechazar` — No pasar de fase / revisar
 
 ---
 

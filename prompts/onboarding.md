@@ -45,6 +45,15 @@ Producir un perfil con tres bloques:
 
 No inferir dominio de negocio más allá de lo observable. No asignar nombres funcionales sin evidencia.
 
+### 2.1) Preguntas obligatorias (confirmación del usuario)
+
+Antes de cerrar el onboarding, preguntar explícitamente (si no está ya confirmado):
+
+- ¿Cuál es la **cuenta/usuario de GitHub** (u otro proveedor Git) del desarrollador o del proyecto?
+- ¿Se usarán **repositorios nuevos o existentes**? Si existen, indicar cuáles (owner/repo o URL).
+
+Registrar la respuesta en `project-profile.md` bajo **Confirmado por el usuario**. Si no responde, queda en **Pendiente** (bloqueante para intents que impliquen integración Git/PR).
+
 ### 3) Artefactos a generar (mínimo)
 
 Crear solo lo que falta, **en la ruta AI-DLC detectada**. Si no existe ninguna, usar la ruta por defecto del proyecto (`architecture-inception/aidlc/` o la acordada) y el espacio `default`:
@@ -88,6 +97,7 @@ Si el proyecto ya tiene motor/dashboard/espacio en otra ruta o con otro nombre, 
 - ¿Qué componente es crítico?
 - ¿Cómo se despliega / dónde corre (local, VPS, cloud, PaaS, on-prem)? ¿hay entornos (dev/stage/prod)?
 - ¿Hay restricciones de seguridad/datos/despliegue?
+- Cuenta/usuario Git proveedor (GitHub/GitLab/etc.) y si se usarán repos nuevos o existentes: ...
 
 ## Reglas locales para el motor
 - Ejecutar comandos desde la carpeta del componente afectado.
@@ -101,7 +111,7 @@ Responder con:
 
 1. Qué se observó (resumen corto + rutas).
 2. Qué se creó / qué faltó crear.
-3. Pendientes mínimos (máx. 3 preguntas, solo si bloquean).
+3. Pendientes mínimos (solo los que bloquean; la cuenta Git/proveedor y repos nuevos/existentes es obligatoria).
 4. Siguiente paso sugerido: `/intent` para crear el primer intent o `status/validate` si ya había intents.
 
 ## Comprobaciones

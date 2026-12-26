@@ -4,34 +4,24 @@
     {
       "phase": "DISCOVERY",
       "requiredArtifacts": [
-        "audit.md",
-        "visual-evidence.json"
+        "audit.md"
       ],
       "checks": [
         {
           "id": "problem-and-evidence",
           "description": "El problema y la evidencia inicial están documentados."
-        },
-        {
-          "id": "visual-evidence",
-          "description": "Existe evidencia gráfica y de vídeo de la fase (visual-evidence.json) antes de avanzar."
         }
       ]
     },
     {
       "phase": "INTENT",
       "requiredArtifacts": [
-        "intent.md",
-        "visual-evidence.json"
+        "intent.md"
       ],
       "checks": [
         {
           "id": "intent-context-scope",
           "description": "Objetivo, contexto, alcance y preguntas abiertas están documentados."
-        },
-        {
-          "id": "visual-evidence",
-          "description": "Existe evidencia gráfica y de vídeo de la fase (visual-evidence.json) antes de avanzar."
         }
       ]
     },
@@ -40,34 +30,24 @@
       "requiredArtifacts": [
         "intent.md",
         "backlog.json",
-        "traceability.json",
-        "visual-evidence.json"
+        "traceability.json"
       ],
       "checks": [
         {
           "id": "acceptance-and-backlog",
           "description": "Criterios comprobables y backlog están definidos y validados."
-        },
-        {
-          "id": "visual-evidence",
-          "description": "Existe evidencia gráfica y de vídeo de la fase (visual-evidence.json) antes de avanzar."
         }
       ]
     },
     {
       "phase": "DESIGN",
       "requiredArtifacts": [
-        "technical-design.md",
-        "visual-evidence.json"
+        "technical-design.md"
       ],
       "checks": [
         {
           "id": "technical-design",
           "description": "La solución técnica acordada está documentada."
-        },
-        {
-          "id": "visual-evidence",
-          "description": "Existe evidencia gráfica y de vídeo de la fase (visual-evidence.json) antes de avanzar."
         }
       ]
     },
@@ -84,7 +64,7 @@
         },
         {
           "id": "visual-evidence",
-          "description": "Existe evidencia gráfica y de vídeo de la fase (visual-evidence.json) antes de avanzar."
+          "description": "Existe evidencia visual verificable de la fase (visual-evidence.json): captura de ventana/app/flujo relevante y vídeo del resultado real del intent/fase; o excepción justificada trazable."
         }
       ]
     },
@@ -92,16 +72,17 @@
       "phase": "TECHNICAL_REVIEW",
       "requiredArtifacts": [
         "quality-review.json",
+        "risk-register.json",
         "visual-evidence.json"
       ],
       "checks": [
         {
           "id": "quality-review",
-          "description": "La revisión técnica está documentada con resultados observados."
+          "description": "La revisión técnica está documentada con resultados observados (quality-review.json, estados OK|ATENCION|ALTA) y hallazgos/riesgos registrados con trazabilidad."
         },
         {
           "id": "visual-evidence",
-          "description": "Existe evidencia gráfica y de vídeo de la fase (visual-evidence.json) antes de avanzar."
+          "description": "Existe evidencia visual verificable de la fase (visual-evidence.json): captura de ventana/app/flujo relevante y vídeo del resultado real del intent/fase; o excepción justificada trazable."
         }
       ]
     },
@@ -118,24 +99,19 @@
         },
         {
           "id": "visual-evidence",
-          "description": "Existe evidencia gráfica y de vídeo de la fase (visual-evidence.json) antes de avanzar."
+          "description": "Existe evidencia visual verificable de la fase (visual-evidence.json): captura de ventana/app/flujo relevante y vídeo del resultado real del intent/fase; o excepción justificada trazable."
         }
       ]
     },
     {
       "phase": "OUTCOME_REVIEW",
       "requiredArtifacts": [
-        "outcome-review.md",
-        "visual-evidence.json"
+        "outcome-review.md"
       ],
       "checks": [
         {
           "id": "outcome-review",
           "description": "Resultado, métricas disponibles y pendientes están documentados."
-        },
-        {
-          "id": "visual-evidence",
-          "description": "Existe evidencia gráfica y de vídeo de la fase (visual-evidence.json) antes de avanzar."
         }
       ]
     }

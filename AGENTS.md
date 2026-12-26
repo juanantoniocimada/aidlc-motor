@@ -7,7 +7,8 @@ Este repo contiene el **núcleo reusable** del motor AI-DLC. No pertenece a un d
 - No arrastres contexto de proyectos anteriores (nombres, rutas, datos, reglas de negocio).
 - Separa siempre: **confirmado por usuario / observado / pendiente**.
 - No inventes requisitos, eventos ni métricas.
-- **Evidencia gráfica y de vídeo es obligatoria antes de pasar de fase** (registrada en `visual-evidence.json`).
+- **Evidencia visual verificable**: obligatoria en fases con entregable verificable (`CONSTRUCTION`, `TECHNICAL_REVIEW`, `BUSINESS_VALIDATION`) según `phase-gate-policy.json` (fuente única). Captura solo ventana/app/flujo relevante y vídeo del resultado real. Excepción solo si está justificada y trazada en `visual-evidence.json`. Ver `docs/guia-evidencias-visuales.md`.
+- **Determinismo**: fases, estados y validaciones salen de catálogo/schema (fuente única). No suponer ni normalizar libremente. Si falta un dato, preguntar.
 
 ## Estructura
 

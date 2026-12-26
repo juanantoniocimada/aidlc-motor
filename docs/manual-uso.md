@@ -67,7 +67,7 @@ npm --prefix aidlc/dashboard run intent-engine -- decision aidlc/spaces/default/
 npm --prefix aidlc/dashboard run intent-engine -- decision aidlc/spaces/default/intents/<INTENT> resolve --id DEC-001 --resolution "..." --actor user
 ```
 
-> Los IDs reales de fase/gate salen de `memory/phases/intent-lifecycle.json` y `phase-gate-policy.json`. No los supongas.
+> Los IDs reales de fase/gate salen de `memory/phases/intent-lifecycle.json` y `phase-gate-policy.json`. No los supongas. El motor valida el catálogo y rechaza fases inválidas con mensaje accionable (ej.: tras `CONSTRUCTION` la siguiente es `TECHNICAL_REVIEW`, no `QUALITY_REVIEW`). El motor no sugiere cambio de fase por su cuenta: pregunta explícitamente si se pasa de fase o no.
 
 ## 5) Comandos de interacción (prompts)
 
@@ -110,7 +110,10 @@ npm --prefix aidlc/dashboard run mapa
 - No inventar requisitos, eventos ni métricas.
 - Separar: **confirmado por usuario / observado en código / pendiente**.
 - No saltar fases ni marcar gates sin evidencia.
-- **Evidencia gráfica y de vídeo obligatoria antes de pasar de fase**: cada fase debe dejar evidencia visual/vídeo registrada (`visual-evidence.json`) antes de su transición.
+- **Evidencia visual verificable**: obligatoria en fases con entregable verificable (`CONSTRUCTION`, `TECHNICAL_REVIEW`, `BUSINESS_VALIDATION`) según `phase-gate-policy.json`. Captura solo ventana/app/flujo relevante y vídeo del resultado real. Excepción solo justificada y trazada en `visual-evidence.json`. Ver `docs/guia-evidencias-visuales.md`.
+- **Backlog determinista**: estados permitidos solo `PENDIENTE | EN CURSO | BLOQUEADA | HECHA` (fuente única: schema). No normalizar libremente (`COMPLETADA` es inválido).
+- **Smoke E2E de integración**: cuando el backlog declare `requiresIntegrationSmoke=true` o `services` con 2+ servicios, debe existir una HU con tag `smoke-e2e` que valide cadena completa (front -> API -> BD/cola -> worker -> resultado).
+- **Riesgos/hallazgos**: riesgos en `risk-register.json`; hallazgos de revisión en `quality-review.json` con categorías mínimas y evidencia trazable. Nada solo en chat.
 - No aprobar en nombre del usuario.
 - Documentar acuerdos y avances en `audit.md`.
 - Tras cambiar el motor: `validate` y `node --test aidlc/engine/engine.test.mjs`.
