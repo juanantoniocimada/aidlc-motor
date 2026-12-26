@@ -44,3 +44,8 @@
 - Sin suposiciones ni normalización libre; fuente única de schema/formato.
 - La revisión debe cubrir al menos: duplicación, deuda de esquema/migraciones, manejo de errores/reintentos, secretos/config hardcodeada, seguridad mínima, tests/CI y observabilidad.
 - `quality-review.json` debe usar estados deterministas compatibles con dashboard/CSS (`OK|ATENCION|ALTA` o los definidos por schema) para que cada hallazgo muestre color; evitar variantes libres (`HIGH`, `ATTENTION`, etc.).
+
+## 2026-12-26 — Fricción en transiciones de fase
+- Problema observado: pasar de fase requiere 2 comandos (approve en terminal interactivo + transition con approvalId) y el usuario debe copiar/pegar IDs. Genera mucha fricción.
+- Mejora propuesta: comando único `next`/`advance` que, si gates están en PASS, pida confirmación interactiva y ejecute approve+transition en un solo paso; o modo `--yes` en terminal interactivo. Alternativa: `approve --transition` atómico.
+- Impacto: reduce errores de copiado y acelera operación sin perder trazabilidad (el evento se registra igual).
