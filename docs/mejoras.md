@@ -49,3 +49,17 @@
 - Problema observado: pasar de fase requiere 2 comandos (approve en terminal interactivo + transition con approvalId) y el usuario debe copiar/pegar IDs. Genera mucha fricción.
 - Mejora propuesta: comando único `next`/`advance` que, si gates están en PASS, pida confirmación interactiva y ejecute approve+transition en un solo paso; o modo `--yes` en terminal interactivo. Alternativa: `approve --transition` atómico.
 - Impacto: reduce errores de copiado y acelera operación sin perder trazabilidad (el evento se registra igual).
+
+## 2026-12-27 — Intents quedaban abiertos (sin cerrar)
+
+- Observado: 004/005/006 quedaron en CONSTRUCTION mientras se iniciaban siguientes intents.
+- Causas:
+  - Se priorizó velocidad ("next") sobre cierre.
+  - Cerrar requiere muchas transiciones/aprobaciones manuales (fricción alta).
+  - No hay aviso/bloqueo fuerte al iniciar otro intent si el anterior no está COMPLETED.
+  - El agente siguió el impulso del usuario en vez de forzar el cierre.
+- Mejora propuesta:
+  - Comando `intent-engine.mjs next` / `advance` que guíe y ejecute approve+transition en un paso (interactivo).
+  - Warning visible al hacer `init` de un intent nuevo si hay otro intent abierto en el mismo espacio (mostrar cuál y en qué fase está).
+  - Checklist de cierre rápido (resumen) antes de `complete`.
+  - Métrica en dashboard: "intents abiertos sin cerrar" destacada.
