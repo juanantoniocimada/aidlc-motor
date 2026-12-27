@@ -63,3 +63,7 @@
   - Warning visible al hacer `init` de un intent nuevo si hay otro intent abierto en el mismo espacio (mostrar cuál y en qué fase está).
   - Checklist de cierre rápido (resumen) antes de `complete`.
   - Métrica en dashboard: "intents abiertos sin cerrar" destacada.
+
+## 2026-12-27 — Regla propuesta por usuario
+- No se debe permitir iniciar/avanzar a otro intent si hay uno abierto, salvo que el usuario use una **frase explícita definida en el motor** (override consciente y trazable).
+- El override debe quedar registrado en eventos/audit (quién, cuándo, frase, motivo).
